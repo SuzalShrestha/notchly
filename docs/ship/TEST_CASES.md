@@ -39,7 +39,7 @@ display sleeps. Re-check case 4 when the displays are awake.
 
 ## Manual pointer checklist for the owner (about 12 minutes)
 
-Candidate: commit CANDIDATE on branch SuzalShrestha/notchly-complete, version 1.3.0 plus the Unreleased changes.
+Candidate: commit f29f669 on branch SuzalShrestha/notchly-complete, version 1.3.0 plus the Unreleased changes.
 Later commits on this branch change only documents. Use a trackpad. Write P (pass) or F (fail).
 Steps marked [2nd display] need an external display; skip them if you have none.
 In the test copy, do not turn on Launch at login and do not press Connect for any agent.
@@ -47,7 +47,7 @@ In the test copy, do not turn on Launch at login and do not press Connect for an
 Before you start
 - A. Quit the installed Notchly: menu bar icon › Quit Notchly. (Two notches on one screen would confuse the result.)
 - B. In Terminal, in your Notchly repository folder (this does not change your own checkout):
-  `git worktree add /tmp/notchly-check CANDIDATE && cd /tmp/notchly-check && NOTCHLY_BUNDLE_ID=com.sujal.notchly.dev ./make-app.sh --run`
+  `git worktree add /tmp/notchly-check f29f669 && cd /tmp/notchly-check && NOTCHLY_BUNDLE_ID=com.sujal.notchly.dev ./make-app.sh --run`
 - C. Check that it uses test data: menu bar icon › Settings… › About › Data folder must show
   `~/Library/Application Support/NotchlyDev/com.sujal.notchly.dev/Data`. If it shows `.../Application Support/Notchly`, stop here.
 

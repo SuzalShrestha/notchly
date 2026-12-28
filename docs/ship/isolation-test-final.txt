@@ -1,4 +1,4 @@
-# isolation test at bee3c26 2026-12-28T16:48:33Z
+# isolation test at f29f669 2026-12-28T17:02:32Z
 == new rule (PathLayout.resolve)
 PASS - open/Finder launch of a dev build, no environment 
 PASS - dev bundle ID copied into /Applications 
@@ -31,6 +31,15 @@ PASS - invalid signature: nothing placed, temp copy removed
 PASS - no write permission: refused, folder unchanged
 PASS - Trash fails: old copy kept, temp copy removed
 PASS - source is a symlink: the real bundle is copied, not the link
+PASS - no copy anywhere: /Applications
+PASS - copy only in ~/Applications: use it
+PASS - copy only in /Applications: use it
+PASS - copies in both: do not guess
+PASS - without clearQuarantine the copy keeps quarantine (copyItem keeps it)
+PASS - with consent: new copy has no quarantine, inside too
+PASS - the original keeps its quarantine
+PASS - bad signature: nothing cleared, nothing placed
+PASS - after the move the prompt does not come back
 move tests: 0 failures
 
 exit=0
