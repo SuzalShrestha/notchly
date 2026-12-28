@@ -517,6 +517,8 @@ struct SettingsRow<Control: View>: View {
             control
         }
         .padding(.vertical, 7)
+        // One VoiceOver element per row: the title names its switch, picker or slider (most use an empty label).
+        .accessibilityElement(children: .combine)
     }
 }
 

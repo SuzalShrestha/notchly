@@ -168,6 +168,18 @@ final class ClipboardStore {
     static let assets = DataFile.folder.appendingPathComponent("clipboard", isDirectory: true)
 
     private(set) var items: [ClipboardItem] = []
+
+    /// `--snapshot` only: sample history (not saved), so the snapshot shows real cards.
+    func seedDemo() {
+        let now = Date()
+        items = [
+            ClipboardItem(rawType: .text, textContent: "Meeting moved to 3 pm, same room. Bring the printed agenda.", contentHash: "d1",
+                          isFavorite: true, lastCopiedAt: now.addingTimeInterval(-60)),
+            ClipboardItem(rawType: .link, textContent: "https://github.com/SuzalShrestha/notchly", contentHash: "d2", lastCopiedAt: now.addingTimeInterval(-600)),
+            ClipboardItem(rawType: .color, colorHex: "#FF9F0A", contentHash: "d3", lastCopiedAt: now.addingTimeInterval(-3600)),
+            ClipboardItem(rawType: .file, originalPaths: ["/Users/me/Documents/Quarterly report.pdf"], contentHash: "d4", lastCopiedAt: now.addingTimeInterval(-7200)),
+        ]
+    }
     @ObservationIgnored private var lastChangeCount = NSPasteboard.general.changeCount
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private let thumbs = NSCache<NSString, NSImage>()
@@ -491,25 +503,43 @@ private struct ClipboardCard: View {
                     Button { store.toggleFavorite(item.id) } label: {
                         Image(systemName: item.isFavorite ? "star.fill" : "star")
                             .font(.system(size: 11, weight: .semibold)).foregroundStyle(item.isFavorite ? .yellow : Theme.secondaryText)
+                            .frame(width: 18, height: 18).contentShape(Rectangle())
                     }
                     .buttonStyle(PressableStyle())
+                    .help(item.isFavorite ? "Remove from favorites" : "Add to favorites")
+                }
+                if hovering {
+                    Button { withAnimation(Motion.respecting(Motion.snappy)) { store.delete(item.id) } } label: {
+                        Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.secondaryText)
+                            .frame(width: 18, height: 18).background(Theme.chip, in: Circle())
+                    }
+                    .buttonStyle(PressableStyle())
+                    .help("Delete")
+                    .transition(.opacity)
                 }
             }
             preview.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(10)
+        .padding(Space.m + Space.xxs)
         .frame(width: 150, height: 136)
-        .background(hovering ? Color(white: 0.15) : Theme.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .cardSurface(hovering ? Theme.cardElevated : Theme.card, radius: Radius.l, stroke: hovering ? Theme.hairlineStrong : Theme.hairline)
         .overlay {
             if copied {
                 Label("Copied", systemImage: "checkmark").font(Theme.title(13))
-                    .padding(.horizontal, 12).padding(.vertical, 6).background(.black.opacity(0.75), in: Capsule())
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    .padding(.horizontal, Space.l).padding(.vertical, Space.s).background(.black.opacity(0.75), in: Capsule())
+                    .transition(Motion.reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
             }
         }
         .contentShape(Rectangle())
-        .onHover { hovering = $0 }
+        .onHover { h in withAnimation(Motion.respecting(Motion.snappy)) { hovering = h } }
         .onTapGesture { copy() }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenSummary)
+        .accessibilityHint("Copies it again")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { copy() }
+        .accessibilityAction(named: item.isFavorite ? "Remove from favorites" : "Add to favorites") { store.toggleFavorite(item.id) }
+        .accessibilityAction(named: "Delete") { store.delete(item.id) }
         .contextMenu {
             Button("Copy") { copy() }
             Button(item.isFavorite ? "Unfavorite" : "Favorite") { store.toggleFavorite(item.id) }
@@ -520,8 +550,21 @@ private struct ClipboardCard: View {
 
     private func copy() {
         ClipboardStore.shared.copy(item)
-        withAnimation(Motion.snappy) { copied = true }
-        Task { try? await Task.sleep(for: .seconds(0.9)); withAnimation(Motion.snappy) { copied = false } }
+        withAnimation(Motion.respecting(Motion.snappy)) { copied = true }
+        Task { try? await Task.sleep(for: .seconds(0.9)); withAnimation(Motion.respecting(Motion.snappy)) { copied = false } }
+    }
+
+    /// What VoiceOver reads for the card: kind, a short preview, favorite, and when.
+    private var spokenSummary: String {
+        let what: String = switch item.rawType {
+        case .text: "Text: " + String((item.textContent ?? "").prefix(80))
+        case .link: "Link: " + (ClipboardParse.link(item.textContent ?? "")?.host ?? item.textContent ?? "")
+        case .color: "Colour \(item.colorHex ?? "")"
+        case .image: "Image"
+        case .file: "File: \(item.title)"
+        }
+        let when = item.lastCopiedAt.formatted(.relative(presentation: .named))
+        return [what, item.isFavorite ? "favorite" : nil, "copied \(when)"].compactMap { $0 }.joined(separator: ", ")
     }
 
     @ViewBuilder private var preview: some View {

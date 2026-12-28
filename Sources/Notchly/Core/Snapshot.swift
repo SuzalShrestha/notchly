@@ -69,6 +69,7 @@ enum Snapshot {
         access.isOpen = true
         renderHosted("open-calendar-access", access)
         CalendarService.shared.seedDemo()
+        ClipboardStore.shared.seedDemo()
 
         for mode in NotchMode.allCases {
             let m = NotchModel(screenID: 0, notchSize: notch, hasPhysicalNotch: true)
