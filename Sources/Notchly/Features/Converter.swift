@@ -20,7 +20,8 @@ enum FileConverter {
             case .mp4: .mpeg4Movie; case .m4a: .mpeg4Audio; case .txt: .plainText
             }
         }
-        var fileExtension: String { type.preferredFilenameExtension ?? rawValue }
+        // public.mpeg-4-audio prefers "mp4"; an audio-only file must say ".m4a".
+        var fileExtension: String { self == .m4a ? "m4a" : type.preferredFilenameExtension ?? rawValue }
     }
 
     struct Failure: Error { let message: String }
@@ -130,7 +131,11 @@ enum FileConverter {
         guard let session = AVAssetExportSession(asset: asset, presetName: preset) else { throw Failure(message: "This file cannot be converted") }
         session.outputURL = out
         session.outputFileType = format == .m4a ? .m4a : .mp4
-        await session.export()
+        // Cancelling the task cancels the export; the half-written file is removed below.
+        nonisolated(unsafe) let s = session
+        // cancelExport before export starts makes AVFoundation throw, so a task cancelled early stops here.
+        try Task.checkCancellation()
+        await withTaskCancellationHandler { await s.export() } onCancel: { s.cancelExport() }
         guard session.status == .completed else {
             try? FileManager.default.removeItem(at: out)
             throw Failure(message: session.error?.localizedDescription ?? "The conversion did not finish")
@@ -177,6 +182,129 @@ enum FileConverter {
         precondition((try! Data(contentsOf: pdf)).starts(with: Data("%PDF".utf8)))
         precondition(freeName("notes", "txt", in: dir).lastPathComponent == "notes 2.txt")
         await remoteContentTest(dir)
+        await videoTest(dir)
+    }
+
+    /// Movies made with AVAssetWriter: each target format, no audio track, a cancelled conversion, a damaged file.
+    /// Results are opened with AVFoundation.
+    @MainActor
+    static func videoTest(_ dir: URL) async {
+        let withAudio = dir.appendingPathComponent("clip.mov"), silent = dir.appendingPathComponent("silent.mov")
+        try! await makeMovie(withAudio, audio: true)
+        try! await makeMovie(silent, audio: false)
+        func tracks(_ u: URL) async -> (video: Int, audio: Int, seconds: Double) {
+            let a = AVURLAsset(url: u)
+            let v = (try? await a.loadTracks(withMediaType: .video).count) ?? 0
+            let s = (try? await a.loadTracks(withMediaType: .audio).count) ?? 0
+            let d = (try? await a.load(.duration)).map(CMTimeGetSeconds) ?? 0
+            return (v, s, d)
+        }
+        let src = await tracks(withAudio)
+        precondition(src.video == 1 && src.audio == 1 && src.seconds > 0.5, "test movie \(src)")
+        let mp4 = try! await convert(withAudio, to: .mp4, into: dir)
+        let m = await tracks(mp4)
+        precondition(mp4.pathExtension == "mp4" && m.video == 1 && m.audio == 1 && m.seconds > 0.5, "mp4 \(m)")
+        let m4a = try! await convert(withAudio, to: .m4a, into: dir)
+        let a = await tracks(m4a)
+        precondition(m4a.pathExtension == "m4a" && a.video == 0 && a.audio == 1 && a.seconds > 0.5, "m4a \(a)")
+        let silentMP4 = try! await convert(silent, to: .mp4, into: dir)
+        let sm = await tracks(silentMP4)
+        precondition(sm.video == 1 && sm.audio == 0, "silent mp4 \(sm)")
+        // No audio track: M4A fails with a message and leaves no file.
+        let before = Set((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [])
+        let silentM4A = try? await convert(silent, to: .m4a, into: dir)
+        precondition(silentM4A == nil, "m4a of a silent movie must fail")
+        // Cancelled: the export stops and no output file is left.
+        let task = Task { @MainActor in try await convert(withAudio, to: .mp4, into: dir) }
+        task.cancel()
+        let cancelled = try? await task.value
+        precondition(cancelled == nil, "cancelled conversion must fail")
+        // Damaged file: fails with a message.
+        let broken = dir.appendingPathComponent("broken.mov")
+        try! Data((0..<4096).map { UInt8(truncatingIfNeeded: $0 &* 31) }).write(to: broken)
+        let damaged = try? await convert(broken, to: .mp4, into: dir)
+        precondition(damaged == nil, "damaged movie must fail")
+        let after = Set((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [])
+        precondition(after.subtracting(before) == ["broken.mov"], "failed conversions left files: \(after.subtracting(before))")
+        print("converter video test: mp4 \(m), m4a \(a), silent mp4 \(sm); silent-to-m4a, cancelled and damaged failed cleanly")
+    }
+
+    /// A 1 s, 64 x 64 H.264 movie, with a silent AAC track when `audio`.
+    static func makeMovie(_ url: URL, audio: Bool) async throws {
+        let w = try AVAssetWriter(outputURL: url, fileType: .mov)
+        let video = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 64, AVVideoHeightKey: 64])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: video, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: 64, kCVPixelBufferHeightKey as String: 64])
+        w.add(video)
+        var sound: AVAssetWriterInput?
+        if audio {
+            let i = AVAssetWriterInput(mediaType: .audio, outputSettings: [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 44100, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 64000])
+            w.add(i); sound = i
+        }
+        guard w.startWriting() else { throw w.error ?? Failure(message: "writer") }
+        w.startSession(atSourceTime: .zero)
+        for f in 0..<30 {
+            while !video.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+            var pb: CVPixelBuffer?
+            CVPixelBufferPoolCreatePixelBuffer(nil, adaptor.pixelBufferPool!, &pb)
+            CVPixelBufferLockBaseAddress(pb!, [])
+            memset(CVPixelBufferGetBaseAddress(pb!), Int32(f * 8), CVPixelBufferGetDataSize(pb!))
+            CVPixelBufferUnlockBaseAddress(pb!, [])
+            adaptor.append(pb!, withPresentationTime: CMTime(value: CMTimeValue(f), timescale: 30))
+        }
+        video.markAsFinished()
+        if let sound {
+            var asbd = AudioStreamBasicDescription(mSampleRate: 44100, mFormatID: kAudioFormatLinearPCM,
+                                                   mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
+                                                   mBytesPerPacket: 2, mFramesPerPacket: 1, mBytesPerFrame: 2, mChannelsPerFrame: 1,
+                                                   mBitsPerChannel: 16, mReserved: 0)
+            var fmt: CMAudioFormatDescription?
+            CMAudioFormatDescriptionCreate(allocator: nil, asbd: &asbd, layoutSize: 0, layout: nil, magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &fmt)
+            let frames = 4410
+            for chunk in 0..<10 {
+                while !sound.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+                var block: CMBlockBuffer?
+                CMBlockBufferCreateWithMemoryBlock(allocator: nil, memoryBlock: nil, blockLength: frames * 2, blockAllocator: nil,
+                                                   customBlockSource: nil, offsetToData: 0, dataLength: frames * 2, flags: 0, blockBufferOut: &block)
+                CMBlockBufferFillDataBytes(with: 0, blockBuffer: block!, offsetIntoDestination: 0, dataLength: frames * 2)
+                var sample: CMSampleBuffer?
+                CMAudioSampleBufferCreateReadyWithPacketDescriptions(allocator: nil, dataBuffer: block!, formatDescription: fmt!, sampleCount: frames,
+                                                                     presentationTimeStamp: CMTime(value: CMTimeValue(chunk * frames), timescale: 44100),
+                                                                     packetDescriptions: nil, sampleBufferOut: &sample)
+                sound.append(sample!)
+            }
+            sound.markAsFinished()
+        }
+        await w.finishWriting()
+        guard w.status == .completed else { throw w.error ?? Failure(message: "writer did not finish") }
+    }
+
+    /// textutil writes an ODT from text; its content.xml gets an image whose source is the local listener.
+    static func makeLinkedODT(in dir: URL, port: Int) -> URL? {
+        let work = dir.appendingPathComponent("odt", isDirectory: true)
+        try? FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        let txt = work.appendingPathComponent("plain.txt")
+        try? "Hello ODT".write(to: txt, atomically: true, encoding: .utf8)
+        func run(_ tool: String, _ args: [String], in cwd: URL) -> Bool {
+            let p = Process(); p.executableURL = URL(fileURLWithPath: tool); p.arguments = args; p.currentDirectoryURL = cwd
+            p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
+            guard (try? p.run()) != nil else { return false }
+            p.waitUntilExit(); return p.terminationStatus == 0
+        }
+        let odt = dir.appendingPathComponent("linked.odt")
+        guard run("/usr/bin/textutil", ["-convert", "odt", "plain.txt", "-output", odt.path], in: work),
+              run("/usr/bin/unzip", ["-q", "-o", odt.path, "content.xml", "-d", work.path], in: work) else { return nil }
+        let content = work.appendingPathComponent("content.xml")
+        guard var xml = try? String(contentsOf: content, encoding: .utf8), let end = xml.range(of: "</office:text>") else { return nil }
+        let image = "<text:p><draw:frame draw:name=\"i\" svg:width=\"1in\" svg:height=\"1in\"><draw:image xlink:href=\"http://127.0.0.1:\(port)/odt.png\" xlink:type=\"simple\" xlink:show=\"embed\" xlink:actuate=\"onLoad\"/></draw:frame></text:p>"
+        xml.insert(contentsOf: image, at: end.lowerBound)
+        for ns in ["xmlns:draw=\"urn:oasis:names:tc:opendocument:xmlns:drawing:1.0\"", "xmlns:xlink=\"http://www.w3.org/1999/xlink\"",
+                   "xmlns:svg=\"urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0\""] where !xml.contains(ns.components(separatedBy: "=")[0] + "=") {
+            if let r = xml.range(of: "<office:document-content") { xml.insert(contentsOf: " " + ns, at: r.upperBound) }
+        }
+        guard (try? xml.write(to: content, atomically: true, encoding: .utf8)) != nil,
+              run("/usr/bin/zip", ["-q", odt.path, "content.xml"], in: work) else { return nil }
+        return odt
     }
 
     /// A document that links to a server must not make Notchly contact it. A listener on 127.0.0.1 (temporary port)
@@ -208,6 +336,13 @@ enum FileConverter {
             let f = dir.appendingPathComponent("linked.\(ext)")
             try! html.write(to: f, atomically: true, encoding: .utf8)
             for format in [Format.txt, .pdf] { _ = try? await convert(f, to: format, into: dir) }
+        }
+        // ODT made by textutil, with an external image link added to its content.xml.
+        if let odt = makeLinkedODT(in: dir, port: port) {
+            for format in [Format.txt, .pdf] { _ = try? await convert(odt, to: format, into: dir) }
+            print("converter remote-content test: ODT with an external image link converted")
+        } else {
+            print("converter remote-content test: ODT could not be made (textutil/zip missing)")
         }
         // A .txt holding HTML stays plain text; HTML is not a convertible input.
         precondition(try! loadText(dir.appendingPathComponent("linked.txt")).string.hasPrefix("<html>"))
