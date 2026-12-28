@@ -57,7 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if !(event.window?.firstResponder is NSTextView),
                let c = NotchManager.shared.controllers.first(where: { $0.model.isOpen }) {
-                c.model.close(); return nil
+                c.closeNow(); return nil
             }
             return event
         }

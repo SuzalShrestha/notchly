@@ -139,6 +139,8 @@ struct GeneralSettings: Codable, Equatable {
     /// Off by default: an open notch can show clipboard history, events and agent prompts during a screen share.
     var showNotchInScreenshots = false
     var hiddenModes: [NotchMode] = []
+    /// While a full-screen app owns a display, its closed notch shows nothing and hover does not open it.
+    var hideInFullScreen = true
 }
 
 @MainActor

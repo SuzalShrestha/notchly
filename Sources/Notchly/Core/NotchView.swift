@@ -35,7 +35,7 @@ private struct ClosedNotchContent: View {
     let model: NotchModel
     let ear: CGFloat
     var body: some View {
-        if let a = LiveActivityCenter.shared.current {
+        if !model.fullScreenApp, let a = LiveActivityCenter.shared.current {
             HStack(spacing: 0) {
                 a.leading.frame(width: a.leadingWidth, alignment: .leading)
                 Spacer(minLength: model.notchSize.width)

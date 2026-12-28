@@ -199,6 +199,11 @@ private struct GeneralPane: View {
                 SettingsRow(title: "Use on displays without a notch", subtitle: "Shows a small handle at the top.") {
                     Toggle("", isOn: s.binding(\.enableOnNonNotchScreens)).labelsHidden().toggleStyle(.switch)
                 }
+                Divider()
+                SettingsRow(title: "Hide in full screen", subtitle: "Keeps the notch out of full-screen apps and videos. Shortcuts still open it.") {
+                    Toggle("", isOn: s.binding(\.hideInFullScreen)).labelsHidden().toggleStyle(.switch)
+                        .onChange(of: s.value.hideInFullScreen) { NotchManager.shared.refreshFullScreen() }
+                }
             }
         }
         // Display options are read when the notch windows are built: rebuild them on change.

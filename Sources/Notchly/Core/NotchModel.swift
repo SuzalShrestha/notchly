@@ -66,6 +66,11 @@ final class NotchModel {
     var isDraggingFiles = false
     /// A text field inside the notch has focus; keep it open on unhover.
     var keyboardPinned = false
+    /// The pointer has been on the open notch since it opened. Only then does moving away close it: a notch opened
+    /// with a shortcut or the menu stays open until the pointer visits it, a click elsewhere, or Esc.
+    @ObservationIgnored var pointerEntered = false
+    /// A full-screen app owns this display: the closed notch draws nothing and hover does not open it.
+    var fullScreenApp = false
     /// Last mode the user picked; reopening returns there.
     @ObservationIgnored var lastMode: NotchMode = .nook
     /// Set by the window controller: gives keyboard focus back when the notch closes.
@@ -87,6 +92,10 @@ final class NotchModel {
             let width = NotchMode.maxContentWidth + pad * 2
             return CGSize(width: max(width, notchSize.width + 260), height: topBarHeight + mode.contentSize.height + pad * 2)
         }
+        // Full screen: nothing beside the camera, and no handle over the app (shortcuts still open the notch).
+        if fullScreenApp {
+            return hasPhysicalNotch ? notchSize : CGSize(width: Settings.general.value.handleWidth, height: 0)
+        }
         if let a = LiveActivityCenter.shared.current {
             return CGSize(width: notchSize.width + a.leadingWidth + a.trailingWidth + 24, height: notchSize.height)
         }
@@ -102,6 +111,7 @@ final class NotchModel {
         if !isOpen, !Settings.general.value.disableHaptics {
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
         }
+        if !isOpen { pointerEntered = hovering }
         withAnimation(Motion.open(speed: Settings.general.value.notchOpenSpeed.multiplier)) {
             self.mode = target
             isOpen = true

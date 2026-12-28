@@ -183,7 +183,8 @@ final class MediaService {
         guard !polling else { return }
         // Never script an app that is not running: `tell application` would launch it.
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-        let sources = [MediaSource.spotify, .appleMusic].filter { running.contains($0.bundleID) }
+        // A sandboxed dev run sends no Apple Events: each would ask the user for Automation access for the dev copy.
+        let sources = AppPaths.sandbox != nil ? [] : [MediaSource.spotify, .appleMusic].filter { running.contains($0.bundleID) }
         guard !sources.isEmpty else { apply(nil); return }
         let preferred = MediaFeature.settings.value.preferredSource
         polling = true

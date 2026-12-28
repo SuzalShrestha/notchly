@@ -17,6 +17,7 @@ enum Features {
         // A test run must never read or write the installed app's data, preferences or agent hook files.
         let sandbox = AppPaths.sandbox?.path ?? "/nonexistent"
         precondition(DataFile.folder.path.hasPrefix(sandbox) && AppPaths.home.path == sandbox && AppPaths.defaults != .standard)
+        NotchGeometry.selfTest()
         MediaFeature.selfTest()
         TrayFeature.selfTest()
         ClipboardFeature.selfTest()
@@ -28,6 +29,8 @@ enum Features {
         precondition(old?.disableHaptics == true && old?.handleWidth == 200 && old?.contentPadding == 12)
         precondition(Setting<GeneralSettings>.decode(Data(#"{"notchOpenSpeed":"warp"}"#.utf8), default: GeneralSettings()) == nil)
         precondition(Setting<Bool>.decode(Data("false".utf8), default: true) == false)
+        let partial = Setting<GeneralSettings>.decode(Data(#"{"showNotchInScreenshots": true}"#.utf8), default: GeneralSettings())
+        precondition(partial?.showNotchInScreenshots == true && partial?.hideInFullScreen == true)
         print("selftest: ok")
     }
 }
