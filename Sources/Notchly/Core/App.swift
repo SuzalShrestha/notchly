@@ -7,6 +7,8 @@ import SwiftUI
 struct NotchlyMain {
     static func main() {
         let app = NSApplication.shared
+        // A release copy outside Applications asks to be moved before any data, preference or socket exists.
+        MainActor.assumeIsolated { Placement.offerMoveIfNeeded() }
         let delegate = AppDelegate()
         app.delegate = delegate
         // LSUIElement agent, like NotchNook. `--dock` runs as a regular app so UI-testing tools can see it.

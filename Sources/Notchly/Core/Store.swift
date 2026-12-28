@@ -4,12 +4,12 @@ import SwiftUI
 enum AppPaths {
     static let layout = PathLayout.resolve(
         bundleID: Bundle.main.bundleIdentifier, bundlePath: Bundle.main.bundleURL.path,
-        environment: ProcessInfo.processInfo.environment, arguments: CommandLine.arguments,
+        releaseMarker: Bundle.main.object(forInfoDictionaryKey: PathLayout.markerKey) as? String, environment: ProcessInfo.processInfo.environment, arguments: CommandLine.arguments,
         userHome: FileManager.default.homeDirectoryForCurrentUser, temp: FileManager.default.temporaryDirectory, pid: getpid())
 
     static let releaseBundleID = PathLayout.releaseBundleID
     static var isTestRun: Bool { PathLayout.isTestRun(CommandLine.arguments) }
-    /// nil only in the installed release copy.
+    /// nil only in a release build (marked at build time, bundle ID com.sujal.notchly).
     static var sandbox: URL? { layout.sandbox }
     /// The user's home, or the sandbox that stands in for it (agent hook files, AI usage logs).
     static var home: URL { layout.home }

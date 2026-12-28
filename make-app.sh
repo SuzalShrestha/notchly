@@ -23,6 +23,12 @@ APP=build/Notchly.app
 rm -rf $APP && mkdir -p $APP/Contents/MacOS $APP/Contents/Resources
 cp $BIN $APP/Contents/MacOS/Notchly
 cp Info.plist $APP/Contents/Info.plist
+# Release marker: only a release build gets it (NOTCHLY_RELEASE=1: CI for a v* tag, scripts/sign-and-notarize.sh).
+# Without it the app is a development copy and never touches the user's real data (Sources/Notchly/Core/Paths.swift).
+if [[ ${NOTCHLY_RELEASE:-} == 1 ]]; then
+  [[ -z ${NOTCHLY_BUNDLE_ID:-} ]] || { echo "NOTCHLY_RELEASE and NOTCHLY_BUNDLE_ID cannot be combined"; exit 1; }
+  /usr/libexec/PlistBuddy -c "Add :NotchlyDistribution string release" $APP/Contents/Info.plist
+fi
 if [[ -n ${NOTCHLY_BUNDLE_ID:-} ]]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $NOTCHLY_BUNDLE_ID" -c "Set :CFBundleName Notchly Dev" $APP/Contents/Info.plist
 fi

@@ -40,6 +40,16 @@ and writes `Notchly.zip` and `Notchly.zip.sha256`.
 
 ## Notes
 
+- **Release marker.** Only a release build carries `NotchlyDistribution = release` in its Info.plist. `make-app.sh`
+  adds it with `NOTCHLY_RELEASE=1`; CI does that only for a `v*` tag; `sign-and-notarize.sh` builds with it and
+  refuses to sign without it. Any build without the marker (a plain `./make-app.sh`, a branch CI artifact) is a
+  development copy: it never uses the user's data, even in /Applications. To use a self-built copy as your
+  everyday app, build it with `NOTCHLY_RELEASE=1 ./make-app.sh`.
+- **Outside Applications.** A release copy started from Downloads, a disk image or a translocated path asks to
+  move to Applications before it creates anything. It never replaces a newer copy, puts an older one in the Trash
+  only after the user agrees, and leaves the original where it is. If the user chooses Not Now, it runs with the
+  usual settings and keeps updates and launch at login off.
+
 - The first Developer ID build changes the app's code signature. macOS then asks once again for Calendars,
   Automation (Music, Spotify), Location and Camera access, because those grants belong to the old signature.
 - The updater accepts any update that has a valid signature, the same bundle ID and the release's version, so

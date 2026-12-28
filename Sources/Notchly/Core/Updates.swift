@@ -163,7 +163,9 @@ enum Updates {
               (try? data.write(to: zip)) != nil else { return nil }
         let unpacked = await Task.detached { run("/usr/bin/ditto", ["-x", "-k", zip.path, dir.path]) }.value
         try? fm.removeItem(at: zip)
+        // An update must be a marked release build, or it would run as a development copy with isolated data.
         guard unpacked, let b = Bundle(url: app), b.bundleIdentifier == Bundle.main.bundleIdentifier,
+              (b.object(forInfoDictionaryKey: PathLayout.markerKey) as? String) == PathLayout.markerValue,
               (b.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) == r.version else { return nil }
         let signed = await Task.detached { run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path]) }.value
         return signed ? app : nil

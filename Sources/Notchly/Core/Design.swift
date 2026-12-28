@@ -1,6 +1,7 @@
 import SwiftUI
 
-// Design tokens measured from NotchNook (README › "Design values measured from NotchNook").
+// Notchly design tokens. Colours are system colours or greys on the black panel; sizes come from the Space and
+// Radius scales below.
 enum Theme {
     static let panel = Color.black
     static let card = Color(white: 0.11)            // widget card on black (#1C1C1E)
@@ -11,14 +12,14 @@ enum Theme {
     static let accent = Color(nsColor: .systemOrange) // timer / to-dos
     static let blue = Color(nsColor: .systemBlue)     // calendar / notes
     static let green = Color(nsColor: .systemGreen)   // AI usage ring, battery
-    // Named colors from Assets.car (Display P3).
-    static let noteBG = Color(.displayP3, red: 0.098, green: 0.098, blue: 0.106)
-    static let selected = Color(.displayP3, red: 0.125, green: 0.125, blue: 0.133)
-    static let weekendPink = Color(.displayP3, red: 0.925, green: 0.643, blue: 0.612)
-    static let lightYellow = Color(.displayP3, red: 0.996, green: 1, blue: 0.761)
+    // Notes card, selected row and weekend days: system colours and the grey scale.
+    static let noteBG = Color(white: 0.09)
+    static let selected = Color(white: 0.13)
+    static let weekendPink = Color(nsColor: .systemPink).opacity(0.85)
+    static let lightYellow = Color(nsColor: .systemYellow).opacity(0.9)
 
-    static let widgetRadius: CGFloat = 22
-    static let contentPadding: CGFloat = 12          // generalSettings.contentPadding default
+    static let widgetRadius: CGFloat = 20            // Radius.l + 3: one step softer than buttons
+    static let contentPadding: CGFloat = 14          // Space.l + a hairline of air around the tab content
 
     // Surfaces and strokes: a hairline lifts dark cards off the black panel without a visible border.
     static let cardElevated = Color(white: 0.15)
@@ -74,15 +75,15 @@ enum Radius {
     static let card: CGFloat = Theme.widgetRadius
 }
 
-// Springs measured from NotchNook's NotchView.openAnimation / closeAnimation.
+// Notchly's motion: the notch opens with a slight overshoot and closes without one.
 enum Motion {
     static func open(speed: Double = 1) -> Animation {
-        if reduceMotion { return .easeInOut(duration: 0.2) }
-        return .spring(response: 0.48, dampingFraction: 0.88).speed(speed)
+        if reduceMotion { return .easeInOut(duration: 0.18) }
+        return .spring(response: 0.42, dampingFraction: 0.8).speed(speed)
     }
     static func close(speed: Double = 1) -> Animation {
-        if reduceMotion { return .easeInOut(duration: 0.2) }
-        return .spring(response: 0.4, dampingFraction: 0.95).speed(speed)
+        if reduceMotion { return .easeInOut(duration: 0.18) }
+        return .spring(response: 0.34, dampingFraction: 1.0).speed(speed)
     }
     static let snappy = Animation.spring(response: 0.3, dampingFraction: 0.85)
     static let gentle = Animation.spring(response: 0.5, dampingFraction: 0.9)
@@ -122,9 +123,9 @@ extension AnyTransition {
     }
 }
 
-/// Notch body with rounded bottom corners and concave top "ears" that sit outside the body.
-/// Path and radii match NotchShape.path(in:) in the app binary and the website's notch module
-/// (docs/index.html draws the same path): cubic corners with a 0.62 control factor.
+/// Notch body: straight top edge, rounded bottom corners, and concave "shoulders" at the top that let the body flow
+/// into the menu bar. Notchly's own geometry: quadratic corners, and radii that grow with the open size, derived
+/// from the camera housing that NSScreen reports (safeAreaInsets and the auxiliary top areas).
 struct NotchShape: Shape {
     var bottomRadius: CGFloat
     var earRadius: CGFloat
@@ -134,44 +135,38 @@ struct NotchShape: Shape {
         set { bottomRadius = newValue.first; earRadius = newValue.second }
     }
 
-    /// `rect` includes the ears: body width = rect.width − 2 × earRadius.
+    /// `rect` includes the shoulders: body width = rect.width − 2 × earRadius.
     func path(in rect: CGRect) -> Path {
-        let n = earRadius, k: CGFloat = 0.62
-        let x0 = rect.minX + n, w = rect.width - 2 * n, h = rect.height, y0 = rect.minY
-        let a = min(bottomRadius, h / 2, w / 2)
+        let e = earRadius, x0 = rect.minX + e, x1 = rect.maxX - e, y0 = rect.minY, y1 = rect.maxY
+        let r = min(bottomRadius, (y1 - y0) / 2, (x1 - x0) / 2)
         var p = Path()
-        p.move(to: CGPoint(x: x0 - n, y: y0))
-        p.addLine(to: CGPoint(x: x0 + w + n, y: y0))
-        p.addCurve(to: CGPoint(x: x0 + w, y: y0 + n),
-                   control1: CGPoint(x: x0 + w + n - k * n, y: y0), control2: CGPoint(x: x0 + w, y: y0 + n - k * n))
-        p.addLine(to: CGPoint(x: x0 + w, y: y0 + h - a))
-        p.addCurve(to: CGPoint(x: x0 + w - a, y: y0 + h),
-                   control1: CGPoint(x: x0 + w, y: y0 + h - a + k * a), control2: CGPoint(x: x0 + w - a + k * a, y: y0 + h))
-        p.addLine(to: CGPoint(x: x0 + a, y: y0 + h))
-        p.addCurve(to: CGPoint(x: x0, y: y0 + h - a),
-                   control1: CGPoint(x: x0 + a - k * a, y: y0 + h), control2: CGPoint(x: x0, y: y0 + h - a + k * a))
-        p.addLine(to: CGPoint(x: x0, y: y0 + n))
-        p.addCurve(to: CGPoint(x: x0 - n, y: y0),
-                   control1: CGPoint(x: x0, y: y0 + n - k * n), control2: CGPoint(x: x0 - n + k * n, y: y0))
+        p.move(to: CGPoint(x: rect.minX, y: y0))
+        p.addLine(to: CGPoint(x: rect.maxX, y: y0))
+        p.addQuadCurve(to: CGPoint(x: x1, y: y0 + e), control: CGPoint(x: x1, y: y0))
+        p.addLine(to: CGPoint(x: x1, y: y1 - r))
+        p.addQuadCurve(to: CGPoint(x: x1 - r, y: y1), control: CGPoint(x: x1, y: y1))
+        p.addLine(to: CGPoint(x: x0 + r, y: y1))
+        p.addQuadCurve(to: CGPoint(x: x0, y: y1 - r), control: CGPoint(x: x0, y: y1))
+        p.addLine(to: CGPoint(x: x0, y: y0 + e))
+        p.addQuadCurve(to: CGPoint(x: rect.minX, y: y0), control: CGPoint(x: x0, y: y0))
         p.closeSubpath()
         return p
     }
 
-    private static func lerp(_ v: CGFloat, _ a: CGFloat, _ b: CGFloat, _ c: CGFloat, _ d: CGFloat) -> CGFloat {
-        c + (d - c) * min(max((v - a) / (b - a), 0), 1)
-    }
+    private static func ramp(_ v: CGFloat, from a: CGFloat, to b: CGFloat) -> CGFloat { min(max((v - a) / (b - a), 0), 1) }
 
-    /// radius(forHeight:notchSize:): 11 pt closed (0.65 × h for notches under 14 pt) → 40 pt at +100 pt of height.
+    /// Closed: a quarter of the housing height (about 9 pt on a 38 pt notch). It grows with the extra height to
+    /// Radius.card + Radius.s when the notch is fully open.
     static func bottomRadius(height: CGFloat, notch: CGSize) -> CGFloat {
-        let r0 = notch.height < 14 ? notch.height * 0.65 : 11
-        return lerp(height, notch.height, notch.height + 100, r0, 40)
+        let closed = max(notch.height * 0.25, 3)
+        let open = Radius.card + Radius.s
+        return closed + (open - closed) * ramp(height, from: notch.height, to: notch.height + 160)
     }
 
-    /// decorationRadius(forSize:notchSize:): min(5, h − r) closed → 24 pt at +300 pt of width, plus up to +6 pt with height.
+    /// No shoulders while closed (the housing has none); they grow to Radius.l as the notch widens and deepens.
     static func earRadius(size: CGSize, notch: CGSize) -> CGFloat {
-        let e0 = max(0, min(5, size.height - bottomRadius(height: size.height, notch: notch)))
-        let e = lerp(max(notch.width, size.width), notch.width, notch.width + 300, e0, 24)
-        return e + e / 24 * lerp(size.height, notch.height + 40, notch.height + 120, 0, 6)
+        let grow = min(ramp(size.width, from: notch.width, to: notch.width + 360), ramp(size.height, from: notch.height, to: notch.height + 60))
+        return Radius.l * grow
     }
 }
 
@@ -269,7 +264,7 @@ struct Chip: View {
     }
 }
 
-/// Scale-down press feedback (ShrinkOnClick in the original).
+/// Scale-down press feedback.
 struct PressableStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -492,7 +487,7 @@ struct SparkShape: Shape {
     }
 }
 
-// MARK: - Settings window components (NotchNookSettingsCard / Row)
+// MARK: - Settings window components
 
 struct SettingsCard<Content: View>: View {
     var title: String? = nil

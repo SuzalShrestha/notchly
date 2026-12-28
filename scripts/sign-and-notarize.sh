@@ -33,9 +33,11 @@ check() {
 if [[ ${1:-} == --check ]]; then check; exit 0; fi
 check
 [[ -n ${DEVELOPER_ID:-} && -n ${NOTARY_PROFILE:-} ]] || fail "set DEVELOPER_ID and NOTARY_PROFILE (see the top of this file)"
-# A release build must use the real bundle ID: never sign a dev copy.
+# A release build must use the real bundle ID and carry the release marker; never sign a dev copy.
 unset NOTCHLY_BUNDLE_ID
-./make-app.sh
+NOTCHLY_RELEASE=1 ./make-app.sh
+[[ $(/usr/libexec/PlistBuddy -c 'Print :NotchlyDistribution' $APP/Contents/Info.plist 2>/dev/null) == release ]] \
+  || fail "$APP has no release marker (NotchlyDistribution = release); not signing"
 # Hardened runtime and a secure timestamp are both required for notarization.
 codesign --force --options runtime --timestamp --sign "$DEVELOPER_ID" --entitlements Notchly.entitlements $APP
 codesign --verify --deep --strict --verbose=2 $APP

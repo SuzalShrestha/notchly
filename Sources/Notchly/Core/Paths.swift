@@ -2,31 +2,40 @@ import Foundation
 
 /// Every place Notchly reads or writes outside its bundle, decided by one pure function of how it was started.
 ///
-/// Fail safe: only the installed release copy (bundle ID `com.sujal.notchly`, bundle directly in /Applications or
-/// ~/Applications, not a test run, no NOTCHLY_HOME) uses the real data folder, preferences, agent socket, agent hook
-/// files, AI usage logs, login item and updater. Every other process, and any process whose identity is not clear,
-/// gets an isolated home. That covers a dev bundle ID, a build in build/ with the release ID, the bare binary in
-/// .build (no bundle ID), a copy started with `open` or from Finder (no environment), and a translocated copy.
+/// Fail safe. A release build is bundle ID `com.sujal.notchly` AND the build-time marker
+/// `NotchlyDistribution = release` in Info.plist, which only the release path sets (make-app.sh with NOTCHLY_RELEASE=1,
+/// CI for a v* tag, scripts/sign-and-notarize.sh). Every other process, and any process whose identity is not clear,
+/// gets an isolated home: a dev bundle ID, an unmarked build (in build/ or copied anywhere, even /Applications), the
+/// bare binary in .build (no bundle ID), a copy started with `open` or from Finder (no environment).
+/// A release build in /Applications or ~/Applications uses the real data folder, preferences, agent socket, hook
+/// files, AI usage logs, login item and updater. A release build anywhere else (Downloads, a disk image, an App
+/// Translocation path) uses the same real data, so settings are never split, but asks to be moved to Applications
+/// before anything is created, and keeps updates and launch at login off while it runs from there.
 /// Kept free of AppKit and SwiftUI so scripts/isolation-test.swift can compile it alone and test it without
 /// starting the app.
 struct PathLayout: Equatable {
     static let releaseBundleID = "com.sujal.notchly"
+    static let markerKey = "NotchlyDistribution"
+    static let markerValue = "release"
 
-    /// nil: the installed release copy. Else the folder that stands in for the user's home and data.
+    /// nil: a release build (real data). Else the folder that stands in for the user's home and data.
     let sandbox: URL?
     let userHome: URL
+    /// A release build outside Applications: ask to move it, and keep updates and the login item off.
+    var outsideApplications = false
 
     /// The decision. `temp` and `pid` only name the throwaway folder of a test run.
-    static func resolve(bundleID: String?, bundlePath: String, environment: [String: String], arguments: [String],
-                        userHome: URL, temp: URL, pid: Int32) -> PathLayout {
+    static func resolve(bundleID: String?, bundlePath: String, releaseMarker: String?, environment: [String: String],
+                        arguments: [String], userHome: URL, temp: URL, pid: Int32) -> PathLayout {
         if let dir = environment["NOTCHLY_HOME"], !dir.isEmpty {
             return PathLayout(sandbox: URL(fileURLWithPath: dir, isDirectory: true).standardizedFileURL, userHome: userHome)
         }
         if isTestRun(arguments) {
             return PathLayout(sandbox: temp.appendingPathComponent("notchly-test-\(pid)", isDirectory: true), userHome: userHome)
         }
-        if isInstalledRelease(bundleID: bundleID, bundlePath: bundlePath, userHome: userHome) {
-            return PathLayout(sandbox: nil, userHome: userHome)
+        if bundleID == releaseBundleID, releaseMarker == markerValue {
+            let inApps = isInApplications(bundlePath: bundlePath, userHome: userHome)
+            return PathLayout(sandbox: nil, userHome: userHome, outsideApplications: !inApps)
         }
         // Short name: the agent socket path inside it must stay under the 104-byte sun_path limit.
         let name = (bundleID ?? "bare").filter { $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" }
@@ -38,9 +47,8 @@ struct PathLayout: Equatable {
         ["--selftest", "--snapshot", "--pet-reel"].contains { arguments.contains($0) }
     }
 
-    /// The release bundle ID, in a bundle named *.app that sits directly in /Applications or ~/Applications.
-    static func isInstalledRelease(bundleID: String?, bundlePath: String, userHome: URL) -> Bool {
-        guard bundleID == releaseBundleID else { return false }
+    /// A bundle named *.app that sits directly in /Applications or ~/Applications (symlinks resolved).
+    static func isInApplications(bundlePath: String, userHome: URL) -> Bool {
         let app = URL(fileURLWithPath: bundlePath).standardizedFileURL.resolvingSymlinksInPath()
         guard app.pathExtension == "app" else { return false }
         let parent = app.deletingLastPathComponent().path
@@ -58,9 +66,9 @@ struct PathLayout: Equatable {
     var socket: URL { dataFolder.appendingPathComponent("agents.sock") }
     /// Absolute path of the preferences plist for UserDefaults(suiteName:); nil means the app's own domain.
     var preferencesSuite: String? { sandbox?.appendingPathComponent("Preferences/notchly").path }
-    /// Only the installed release copy may register as a login item or replace itself with an update.
-    var mayUseLoginItem: Bool { isRelease }
-    var mayUpdate: Bool { isRelease }
+    /// Only a release build in Applications may register as a login item or replace itself with an update.
+    var mayUseLoginItem: Bool { isRelease && !outsideApplications }
+    var mayUpdate: Bool { isRelease && !outsideApplications }
 
     /// Agent hook files and log folders, relative to `home`. HookTarget and AIUsage read their paths from here.
     static let hookFiles = [".claude/settings.json", ".grok/hooks/notchly.json", ".gemini/config/hooks.json", ".codex/hooks.json",
@@ -74,5 +82,86 @@ struct PathLayout: Equatable {
         let real = PathLayout(sandbox: nil, userHome: userHome)
         return [real.dataFolder.path, real.socket.path, userHome.appendingPathComponent("Library/Preferences").path]
             + real.hookURLs.map(\.path) + real.usageLogURLs.map(\.path)
+    }
+}
+
+// MARK: - Moving a release copy into Applications
+
+/// What to offer a release build that runs outside Applications. Pure: the caller reads the bundles.
+enum MoveOffer: Equatable {
+    /// Applications has no Notchly.app: copy this one there.
+    case move
+    /// Applications has an older Notchly: replace it (the old one goes to the Trash) only if the user agrees.
+    case replaceOlder(installed: String)
+    /// Applications has the same or a newer Notchly: open that one; never replace it by default.
+    case openInstalled(installed: String)
+    /// Applications has a different app named Notchly.app: do not touch it; the user moves this copy by hand.
+    case blockedByOtherApp
+
+    static func decide(thisVersion: String, installed: (bundleID: String?, version: String)?) -> MoveOffer {
+        guard let installed else { return .move }
+        guard installed.bundleID == PathLayout.releaseBundleID else { return .blockedByOtherApp }
+        return isNewer(thisVersion, than: installed.version) ? .replaceOlder(installed: installed.version) : .openInstalled(installed: installed.version)
+    }
+
+    /// Numeric compare, component by component ("1.10.0" > "1.9.3").
+    static func isNewer(_ a: String, than b: String) -> Bool {
+        func parts(_ s: String) -> [Int] { s.split(separator: ".").map { Int($0.prefix(while: \.isNumber)) ?? 0 } }
+        let x = parts(a), y = parts(b)
+        for i in 0..<max(x.count, y.count) where (i < x.count ? x[i] : 0) != (i < y.count ? y[i] : 0) {
+            return (i < x.count ? x[i] : 0) > (i < y.count ? y[i] : 0)
+        }
+        return false
+    }
+}
+
+/// Copies a bundle into a folder without ever leaving it half done. File operations only, so the isolation test can
+/// run it in temporary folders. The source is never changed.
+enum BundleInstaller {
+    struct Failure: Error, Equatable { let message: String }
+
+    /// 1. Copy to a hidden temporary name in `folder`. 2. Check the copy's bundle ID (and signature, through
+    /// `verify`). 3. If a bundle is already at the target: refuse unless `replace`, refuse if its bundle ID differs,
+    /// else move it to the Trash (through `trash`, so it stays recoverable). 4. Move the copy into place; if that fails,
+    /// put the old bundle back. Any failure removes the temporary copy and leaves the folder as it was.
+    @discardableResult
+    static func install(_ source: URL, into folder: URL, name: String = "Notchly.app", expectedID: String, replace: Bool,
+                        verify: (URL) -> Bool, trash: (URL) throws -> URL, fm: FileManager = .default) throws -> URL {
+        let src = source.resolvingSymlinksInPath()
+        let target = folder.appendingPathComponent(name)
+        let temp = folder.appendingPathComponent(".\(name).notchly-\(UUID().uuidString)")
+        guard fm.isWritableFile(atPath: folder.path) else { throw Failure(message: "\(folder.path) is not writable") }
+        do { try fm.copyItem(at: src, to: temp) } catch {
+            try? fm.removeItem(at: temp)
+            throw Failure(message: "Could not copy Notchly to \(folder.path): \(error.localizedDescription)")
+        }
+        func fail(_ m: String) -> Failure { try? fm.removeItem(at: temp); return Failure(message: m) }
+        guard bundleID(at: temp) == expectedID else { throw fail("The copy has a different bundle ID") }
+        guard verify(temp) else { throw fail("The copy's code signature is not valid") }
+        var trashed: URL?
+        if fm.fileExists(atPath: target.path) {
+            guard replace else { throw fail("\(target.path) exists") }
+            guard bundleID(at: target) == expectedID else { throw fail("\(target.path) is a different app") }
+            do { trashed = try trash(target) } catch { throw fail("Could not move the old copy to the Trash: \(error.localizedDescription)") }
+        }
+        do { try fm.moveItem(at: temp, to: target) } catch {
+            if let trashed { try? fm.moveItem(at: trashed, to: target) }
+            throw fail("Could not put Notchly in place: \(error.localizedDescription)")
+        }
+        return target
+    }
+
+    static func bundleID(at app: URL) -> String? {
+        let plist = app.appendingPathComponent("Contents/Info.plist")
+        guard let d = try? Data(contentsOf: plist),
+              let o = try? PropertyListSerialization.propertyList(from: d, format: nil) as? [String: Any] else { return nil }
+        return o["CFBundleIdentifier"] as? String
+    }
+
+    static func version(at app: URL) -> String? {
+        let plist = app.appendingPathComponent("Contents/Info.plist")
+        guard let d = try? Data(contentsOf: plist),
+              let o = try? PropertyListSerialization.propertyList(from: d, format: nil) as? [String: Any] else { return nil }
+        return o["CFBundleShortVersionString"] as? String
     }
 }

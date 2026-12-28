@@ -30,7 +30,12 @@ jobs:
       - name: Path isolation test (no app launch)
         run: scripts/isolation-test.sh
       - name: Build app
-        run: ./make-app.sh
+        # Only a v* tag builds a release (marked) app; branch builds are development copies with isolated data.
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then NOTCHLY_RELEASE=1 ./make-app.sh; else ./make-app.sh; fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            [[ $(/usr/libexec/PlistBuddy -c 'Print :NotchlyDistribution' build/Notchly.app/Contents/Info.plist) == release ]] || { echo "::error::release marker missing"; exit 1; }
+          fi
       - name: Self-tests (debug build; -O strips assert)
         run: swift build && .build/debug/Notchly --selftest
       - name: Snapshots

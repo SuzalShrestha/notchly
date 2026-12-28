@@ -1,4 +1,5 @@
-# Path isolation test, 2026-12-28T14:36:00Z. Pure test: compiles Paths.swift alone, starts no app, opens no path.
+# Path isolation and release placement test, 2026-12-28T14:43:03Z. Pure test + file operations in temporary folders only; starts no app, never touches /Applications.
+
 $ scripts/isolation-test.sh legacy
 == old rule (commit 0dafb84)
 PASS - open/Finder launch of a dev build, no environment 
@@ -8,18 +9,32 @@ FAIL - default bundle ID in build/ (make-app.sh without NOTCHLY_BUNDLE_ID)
        resolves real /Users/someone/Library/Application Support/Notchly
        resolves real /Users/someone/Library/Application Support/Notchly/agents.sock
        (+10 more)
-PASS - bare binary in .build (no bundle ID) 
-FAIL - release ID run from Downloads (App Translocation) 
+FAIL - unmarked build with the release ID copied into /Applications 
        release=true, want false
        resolves real /Users/someone/Library/Application Support/Notchly
        resolves real /Users/someone/Library/Application Support/Notchly/agents.sock
        (+10 more)
-PASS - NOTCHLY_HOME set 
-PASS - --selftest inside the installed copy 
+PASS - bare binary in .build (no bundle ID) 
+PASS - NOTCHLY_HOME set (even on a marked release) 
+PASS - --selftest inside the installed release 
 PASS - --snapshot inside a build in build/ 
-PASS - installed release copy in /Applications 
-PASS - installed release copy in ~/Applications 
-old rule (commit 0dafb84): 2 of 10 cases fail
+PASS - marked release in /Applications (also: 1.3.0 user after an in-place update) 
+PASS - marked release in ~/Applications 
+FAIL - marked release run from Downloads: real data, asks to move, no updates or login item 
+       outsideApplications=false, want true
+       updates or login item on outside Applications
+FAIL - marked release on App Translocation path 
+       outsideApplications=false, want true
+       updates or login item on outside Applications
+FAIL - marked release reached through a symlink into Downloads 
+       outsideApplications=false, want true
+       updates or login item on outside Applications
+FAIL - wrong marker value 
+       release=true, want false
+       resolves real /Users/someone/Library/Application Support/Notchly
+       resolves real /Users/someone/Library/Application Support/Notchly/agents.sock
+       (+10 more)
+old rule (commit 0dafb84): 6 of 14 cases fail
 
 exit=1
 
@@ -40,37 +55,77 @@ FAIL - default bundle ID in build/ (make-app.sh without NOTCHLY_BUNDLE_ID)
        resolves real /Users/someone/Library/Application Support/Notchly
        resolves real /Users/someone/Library/Application Support/Notchly/agents.sock
        (+10 more)
+FAIL - unmarked build with the release ID copied into /Applications 
+       release=true, want false
+       resolves real /Users/someone/Library/Application Support/Notchly
+       resolves real /Users/someone/Library/Application Support/Notchly/agents.sock
+       (+10 more)
 FAIL - bare binary in .build (no bundle ID) 
        release=true, want false
        resolves real /Users/someone/Library/Application Support/Notchly
        resolves real /Users/someone/Library/Application Support/Notchly/agents.sock
        (+10 more)
-FAIL - release ID run from Downloads (App Translocation) 
+PASS - NOTCHLY_HOME set (even on a marked release) 
+PASS - --selftest inside the installed release 
+PASS - --snapshot inside a build in build/ 
+PASS - marked release in /Applications (also: 1.3.0 user after an in-place update) 
+PASS - marked release in ~/Applications 
+FAIL - marked release run from Downloads: real data, asks to move, no updates or login item 
+       outsideApplications=false, want true
+       updates or login item on outside Applications
+FAIL - marked release on App Translocation path 
+       outsideApplications=false, want true
+       updates or login item on outside Applications
+FAIL - marked release reached through a symlink into Downloads 
+       outsideApplications=false, want true
+       updates or login item on outside Applications
+FAIL - wrong marker value 
        release=true, want false
        resolves real /Users/someone/Library/Application Support/Notchly
        resolves real /Users/someone/Library/Application Support/Notchly/agents.sock
        (+10 more)
-PASS - NOTCHLY_HOME set 
-PASS - --selftest inside the installed copy 
-PASS - --snapshot inside a build in build/ 
-PASS - installed release copy in /Applications 
-PASS - installed release copy in ~/Applications 
-old rule (commit 6d027f9): 5 of 10 cases fail
+old rule (commit 6d027f9): 9 of 14 cases fail
 
 exit=1
 
-$ scripts/isolation-test.sh
+$ scripts/isolation-test.sh current
 == new rule (PathLayout.resolve)
 PASS - open/Finder launch of a dev build, no environment 
 PASS - dev bundle ID copied into /Applications 
 PASS - default bundle ID in build/ (make-app.sh without NOTCHLY_BUNDLE_ID) 
+PASS - unmarked build with the release ID copied into /Applications 
 PASS - bare binary in .build (no bundle ID) 
-PASS - release ID run from Downloads (App Translocation) 
-PASS - NOTCHLY_HOME set 
-PASS - --selftest inside the installed copy 
+PASS - NOTCHLY_HOME set (even on a marked release) 
+PASS - --selftest inside the installed release 
 PASS - --snapshot inside a build in build/ 
-PASS - installed release copy in /Applications 
-PASS - installed release copy in ~/Applications 
-new rule (PathLayout.resolve): 0 of 10 cases fail
+PASS - marked release in /Applications (also: 1.3.0 user after an in-place update) 
+PASS - marked release in ~/Applications 
+PASS - marked release run from Downloads: real data, asks to move, no updates or login item 
+PASS - marked release on App Translocation path 
+PASS - marked release reached through a symlink into Downloads 
+PASS - wrong marker value 
+new rule (PathLayout.resolve): 0 of 14 cases fail
+
+== move to Applications (temporary folders only)
+PASS - no copy in Applications: offer move
+PASS - older copy: offer replace (needs consent)
+PASS - same version: open installed, no replace
+PASS - newer copy (1.10 > 1.4): never replace by default
+PASS - different bundle ID: do not touch
+PASS - unreadable bundle: do not touch
+PASS - move: copy placed, original left, no temp files
+PASS - existing copy without consent: refused, old copy untouched
+PASS - replace with consent: new in place, old in Trash
+PASS - different app at target: refused even with consent
+PASS - invalid signature: nothing placed, temp copy removed
+PASS - no write permission: refused, folder unchanged
+PASS - Trash fails: old copy kept, temp copy removed
+PASS - source is a symlink: the real bundle is copied, not the link
+move tests: 0 failures
 
 exit=0
+
+# Build marker (plist read only; the marked build was not launched)
+NOTCHLY_RELEASE unset -> no NotchlyDistribution key
+NOTCHLY_RELEASE=1 -> NotchlyDistribution = release
+NOTCHLY_RELEASE=1 with NOTCHLY_BUNDLE_ID -> make-app.sh refuses
