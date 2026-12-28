@@ -442,6 +442,22 @@ private struct AgentCard: View {
     let compact: Bool
 
     var body: some View {
+        // A real button: one click (or VoiceOver's default action) shows this session in the Focus layout.
+        Button {
+            withAnimation(Motion.respecting(Motion.snappy)) {
+                AgentStore.shared.selectedID = session.id
+                AgentsFeature.settings.value.layout = .focus
+            }
+        } label: { content }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(session.project), \(session.phase.label): \(session.currentLine)")
+        .accessibilityHint("Shows this session in Focus")
+        .accessibilityAddTraits(.isButton)
+        .contextMenu { SessionMenu(session: session) }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             HStack(spacing: Space.m) {
                 if AgentsFeature.settings.value.showPet {
@@ -489,15 +505,10 @@ private struct AgentCard: View {
                 }
             }
         }
-        .padding(12)
+        .padding(Space.l)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .cardSurface(stroke: session.phase.needsAttention ? Theme.warning.opacity(0.45) : Theme.hairline)
         .contentShape(RoundedRectangle(cornerRadius: Theme.widgetRadius, style: .continuous))
-        .onTapGesture(count: 2) {
-            AgentStore.shared.selectedID = session.id
-            AgentsFeature.settings.value.layout = .focus
-        }
-        .contextMenu { SessionMenu(session: session) }
     }
 }
 
@@ -602,7 +613,9 @@ struct AgentWorkingWingLabel: View {
         }
         .font(Theme.caption.weight(.semibold))
         .foregroundStyle(act?.tint ?? Theme.claude)
-        .animation(Motion.snappy, value: busy?.toolCount)
+        .animation(Motion.respecting(Motion.snappy), value: busy?.toolCount)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(busy?.project ?? "Agent") is working, \(busy?.toolCount ?? 0) steps")
     }
 }
 
@@ -612,12 +625,15 @@ struct AgentAlertWingLabel: View {
         if let s = store.sorted.first(where: \.phase.needsAttention) {
             Text(s.phase == .needsPermission ? "Allow?" : "Input").font(Theme.caption.weight(.semibold))
                 .foregroundStyle(Theme.warning).lineLimit(1)
+                .accessibilityLabel("\(s.project) needs you: \(s.attentionLine)")
         } else {
             HStack(spacing: 3) {
                 Image(systemName: "checkmark").font(.system(size: 9, weight: .heavy))
                 Text(store.finishedProject).lineLimit(1)
             }
             .font(Theme.caption.weight(.semibold)).foregroundStyle(Theme.success)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(store.finishedProject) finished")
         }
     }
 }

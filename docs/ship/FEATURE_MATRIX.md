@@ -2,7 +2,7 @@
 
 Source of truth: `feature-matrix.csv`. Regenerate with `scripts/matrix.py`.
 
-Counts: blocked 6, done 48, done-live-unverified 17, not-applicable 3, not-built 3, waiting-owner 6, total 83
+Counts: blocked 5, done 48, done-live-unverified 18, not-applicable 3, not-built 3, waiting-owner 6, total 83
 
 Sources: README = README.md, SITE = docs/index.html, CL = CHANGELOG.md, NN = https://getnotchnook.com/ (read 2026-12-28), BUG = found in this review, BR = branch or worktree named in the row.
 
@@ -77,7 +77,7 @@ NotchNook pages read 2026-12-28: getnotchnook.com, /changelog, /faq, /nook, /not
 | D04 | Design | Reduce Motion | Brief | read every frame | Cached, updated by notification; tab change is a fade | done | Code Motion.reduceMotion |
 | D05 | Design | Empty states with a next step | Brief | icon + grey text | Icon disc, readable text, action | done | docs/ship/snapshots/open-music.png, docs/ship/snapshots/open-tray.png |
 | D06 | Design | Destructive actions confirm | Brief | one click erased history | Two-step confirm | done | Code RoundButton.confirm |
-| D07 | Design | Full redesign of every component | Brief | n/a | Targeted fixes only (D01–D06, F03, F07, F23) | blocked | Not finished in this run. Kept with the 1.3 design: Nook widget cards (media, weather, pulse, AI usage, quick apps), Calendar tab layout, Clipboard cards, Agents Focus/Grid layouts, onboarding pages, closed-notch wings, Settings panes (live window checked: screens/live-settings-general.png) |
+| D07 | Design | Full redesign of every component | Brief | n/a | All listed components redesigned with the tokens: Nook widgets (media, weather, pulse, AI usage, quick apps) with WidgetHeader/WidgetMessage; Calendar tab; Clipboard cards; Agents grid cards as buttons and spoken wing labels; onboarding (Reduce Motion, Esc, selected states); closed-notch wings (one VoiceOver element, Reduce Motion); Settings rows (one VoiceOver element per row) | done-live-unverified | 0dafb84, 8acf966 and the D07 commit after d820a18; snapshots in docs/ship/snapshots (open-*, widget-*, settings-*, onboarding-*); VoiceOver reading not checked live: an in-process audit cannot read SwiftUI node names without Accessibility trust (manual checklist step 11) |
 | R01 | Release | Clean release build | Brief | n/a | make-app.sh | done | release-build.txt |
 | R02 | Release | Developer ID signing and notarization | Brief | ad-hoc only | scripts/sign-and-notarize.sh, docs/RELEASING.md | blocked | Owner credentials: no Developer ID identity in the keychain (0 valid identities); --check passes (sign-check.txt) |
 | R03 | Release | Lint | Brief | not configured | swift format lint run for information | blocked | No project lint config; adopting a formatter (thousands of indentation changes) is an owner decision (lint-swift-format.txt) |

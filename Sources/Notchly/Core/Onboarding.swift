@@ -123,6 +123,7 @@ struct OnboardingView: View {
     private var footer: some View {
         HStack {
             Button(page == .ready ? "Close" : "Skip Tour") { onFinish(false) }
+                .keyboardShortcut(.cancelAction)
                 .buttonStyle(.plain)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(.white.opacity(0.5))
@@ -278,7 +279,8 @@ private struct PetShowcase: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 2.4)) { ctx in
-            let auto = Self.moods[Int(ctx.date.timeIntervalSinceReferenceDate / 2.4) % Self.moods.count]
+            // Under Reduce Motion the mascot keeps one mood until the user picks another.
+            let auto = Motion.reduceMotion ? Self.moods[0] : Self.moods[Int(ctx.date.timeIntervalSinceReferenceDate / 2.4) % Self.moods.count]
             let mood = pinned ?? auto
             VStack(spacing: Space.l) {
                 ZStack {
@@ -287,7 +289,9 @@ private struct PetShowcase: View {
                     PetView(mood: mood, size: 170)
                 }
                 .frame(height: 190)
-                .animation(.easeInOut(duration: 0.4), value: mood)
+                .animation(Motion.respecting(.easeInOut(duration: 0.4)), value: mood)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Mascot: \(mood.title)")
                 HStack(spacing: Space.s) {
                     ForEach(Array(Self.moods.enumerated()), id: \.offset) { _, m in
                         let selected = m == mood
@@ -299,6 +303,8 @@ private struct PetShowcase: View {
                                 .background(selected ? m.tint : Color.white.opacity(0.08), in: Capsule())
                         }
                         .buttonStyle(PressableStyle())
+                        .accessibilityLabel("Show \(m.title)")
+                        .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
                 .animation(Motion.respecting(Motion.snappy), value: mood)

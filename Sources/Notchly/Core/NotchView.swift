@@ -40,10 +40,13 @@ private struct ClosedNotchContent: View {
                 Spacer(minLength: model.notchSize.width)
                 a.trailing.frame(width: a.trailingWidth, alignment: .trailing)
             }
-            .padding(.horizontal, 12 + ear)
+            .padding(.horizontal, Space.l + ear)
             .frame(height: model.notchSize.height)
             .id(a.kind)
-            .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            .transition(Motion.reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.8)))
+            // One VoiceOver element: what the wings say, named by the kind of activity.
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(a.kind.title)
         }
     }
 }
