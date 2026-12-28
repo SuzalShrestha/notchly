@@ -32,10 +32,34 @@ enum FileConverter {
         if t.conforms(to: .image) { out = [.png, .jpeg, .heic, .pdf] }
         else if t.conforms(to: .movie) || t.conforms(to: .video) { out = [.mp4, .m4a] }
         else if t.conforms(to: .audio) { out = [.m4a] }
-        else if t.conforms(to: .rtf) || t.conforms(to: .rtfd) || t.conforms(to: .html) || t.conforms(to: .plainText)
-                    || ["docx", "doc", "odt", "webarchive"].contains(url.pathExtension.lowercased()) { out = [.txt, .pdf] }
+        else if textType(for: url) != nil { out = [.txt, .pdf] }
         else { out = [] }
         return out.filter { !t.conforms(to: $0.type) }
+    }
+
+    /// The document type for a text input, from its extension only. HTML and web archives are not accepted: their
+    /// importer can load linked resources. nil: not a text input Notchly converts.
+    static func textType(for url: URL) -> NSAttributedString.DocumentType? {
+        switch url.pathExtension.lowercased() {
+        case "txt", "text": .plain
+        case "rtf": .rtf
+        case "rtfd": .rtfd
+        case "docx": .officeOpenXML
+        case "doc": .docFormat
+        case "odt": .openDocument
+        default: nil
+        }
+    }
+
+    /// The one loader for every text conversion. The type is always explicit, so the system never detects HTML in a
+    /// file (a ".txt" that holds HTML stays plain text) and never picks an importer that loads remote content.
+    @MainActor
+    static func loadText(_ url: URL) throws -> NSAttributedString {
+        guard let type = textType(for: url) else { throw Failure(message: "Notchly does not convert this kind of document") }
+        var options: [NSAttributedString.DocumentReadingOptionKey: Any] = [.documentType: type]
+        if type == .plain { options[.characterEncoding] = String.Encoding.utf8.rawValue }
+        do { return try NSAttributedString(url: url, options: options, documentAttributes: nil) }
+        catch { throw Failure(message: "Notchly cannot read this document") }
     }
 
     static var outputFolder: URL { DataFile.folder.appendingPathComponent("Converted", isDirectory: true) }
@@ -60,7 +84,7 @@ enum FileConverter {
             if UTType(filenameExtension: url.pathExtension.lowercased())?.conforms(to: .image) == true { try imagePDF(url, to: out) }
             else { try textPDF(url, to: out) }
         case .txt:
-            let text = try NSAttributedString(url: url, options: [:], documentAttributes: nil).string
+            let text = try loadText(url).string
             try text.write(to: out, atomically: true, encoding: .utf8)
         case .mp4, .m4a: try await media(url, to: out, format: format)
         }
@@ -89,7 +113,7 @@ enum FileConverter {
 
     @MainActor
     private static func textPDF(_ url: URL, to out: URL) throws {
-        let text = try NSAttributedString(url: url, options: [:], documentAttributes: nil)
+        let text = try loadText(url)
         // US Letter width with 1 inch margins; the page grows with the text (one long page).
         let view = NSTextView(frame: CGRect(x: 0, y: 0, width: 612, height: 792))
         view.textContainerInset = NSSize(width: 72, height: 72)
@@ -152,5 +176,45 @@ enum FileConverter {
         let pdf = try! await convert(rtf, to: .pdf, into: dir)
         precondition((try! Data(contentsOf: pdf)).starts(with: Data("%PDF".utf8)))
         precondition(freeName("notes", "txt", in: dir).lastPathComponent == "notes 2.txt")
+        await remoteContentTest(dir)
+    }
+
+    /// A document that links to a server must not make Notchly contact it. A listener on 127.0.0.1 (temporary port)
+    /// counts requests while HTML with an image and a stylesheet at that address, named .txt, .rtf and .html, goes
+    /// through every text path.
+    @MainActor
+    static func remoteContentTest(_ dir: URL) async {
+        final class Hits: @unchecked Sendable { var n = 0; let lock = NSLock() }
+        let hits = Hits()
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        var addr = sockaddr_in()
+        addr.sin_family = sa_family_t(AF_INET); addr.sin_addr.s_addr = inet_addr("127.0.0.1"); addr.sin_port = 0
+        _ = withUnsafePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) } }
+        precondition(listen(fd, 8) == 0)
+        var len = socklen_t(MemoryLayout<sockaddr_in>.size)
+        _ = withUnsafeMutablePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(fd, $0, &len) } }
+        let port = Int(UInt16(bigEndian: addr.sin_port))
+        Thread.detachNewThread {
+            while true {
+                let c = accept(fd, nil, nil)
+                if c < 0 { return }
+                hits.lock.withLock { hits.n += 1 }
+                close(c)
+            }
+        }
+        defer { close(fd) }
+        let html = "<html><head><link rel=\"stylesheet\" href=\"http://127.0.0.1:\(port)/s.css\"></head><body><p>Hi</p><img src=\"http://127.0.0.1:\(port)/i.png\"></body></html>"
+        for ext in ["txt", "rtf", "html"] {
+            let f = dir.appendingPathComponent("linked.\(ext)")
+            try! html.write(to: f, atomically: true, encoding: .utf8)
+            for format in [Format.txt, .pdf] { _ = try? await convert(f, to: format, into: dir) }
+        }
+        // A .txt holding HTML stays plain text; HTML is not a convertible input.
+        precondition(try! loadText(dir.appendingPathComponent("linked.txt")).string.hasPrefix("<html>"))
+        precondition(targets(for: dir.appendingPathComponent("linked.html")).isEmpty && (try? loadText(dir.appendingPathComponent("linked.html"))) == nil)
+        try? await Task.sleep(for: .seconds(1.5))
+        let n = hits.lock.withLock { hits.n }
+        print("converter remote-content test: \(n) requests to 127.0.0.1:\(port)")
+        precondition(n == 0, "a document made Notchly contact a server")
     }
 }

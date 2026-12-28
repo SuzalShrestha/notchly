@@ -1,0 +1,23 @@
+# Converter remote-content check, 2026-12-28T16:44:55Z
+
+## 1. Old loader (NSAttributedString(url:options:[:]), type detection), standalone probe, listener on 127.0.0.1
+old loader .txt: loaded=true requests=0 text="<html><head><link rel=\"stylesh"
+old loader .rtf: loaded=false requests=0 text=""
+old loader .html: loaded=true requests=0 text="Hi\n￼"
+rtf INCLUDEPICTURE (explicit rtf): loaded=true requests=0
+docx external image (explicit officeOpenXML): loaded=true requests=0 text="Hello docx\n\n"
+PORT 49154
+
+Result: the old loader made no request in this test (.txt stayed plain text; .html was parsed, its image became an
+empty attachment without a fetch). RTF with INCLUDEPICTURE and DOCX with an external image relation (TargetMode=External),
+loaded with explicit types: no request. ODT was not tested. Explicit types are kept anyway: they remove type detection.
+
+## 2. New loader (explicit type from the extension; HTML and webarchive not accepted), in the app self-test
+converter remote-content test: 0 requests to 127.0.0.1:65534
+selftest: ok
+
+## 3. Other loads in the source (grep NSAttributedString(url|data|html, WKWebView, URLSession, URLRequest)
+- Only Converter.loadText loads documents. No WebKit view.
+- Network: GitHub API and release assets (fixed repo, checked hosts), LRCLIB (fixed host), Open-Meteo (fixed hosts),
+  Spotify artwork (https on i.scdn.co only, MediaService.isSpotifyArtwork, self-tested). Clipboard, Tray and
+  dropped items never load a URL.
