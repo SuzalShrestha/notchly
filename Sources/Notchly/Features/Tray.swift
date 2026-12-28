@@ -238,6 +238,12 @@ private struct TrayTile: View {
             Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }
             Button("AirDrop") { TrayStore.airDrop([file.url]) }
             ShareLink("Share…", item: file.url)
+            let formats = FileConverter.targets(for: file.url)
+            if !formats.isEmpty {
+                Menu("Convert to") {
+                    ForEach(formats) { f in Button(f.title) { FileConverter.convertIntoTray(file.url, to: f) } }
+                }
+            }
             Divider()
             Button("Remove") { TrayStore.shared.remove(file.id) }
         }

@@ -28,7 +28,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
-        if CommandLine.arguments.contains("--selftest") { Features.selfTest(); AppPaths.cleanUpTestRun(); exit(0) }
+        if CommandLine.arguments.contains("--selftest") {
+            // The converter test is async (AVFoundation and AppKit text); the rest is synchronous.
+            Task { @MainActor in
+                await FileConverter.selfTest()
+                Features.selfTest()
+                AppPaths.cleanUpTestRun()
+                exit(0)
+            }
+            return
+        }
         if let i = CommandLine.arguments.firstIndex(of: "--pet-reel"), i + 1 < CommandLine.arguments.count {
             Snapshot.reel(to: CommandLine.arguments[i + 1]); AppPaths.cleanUpTestRun(); exit(0)
         }
