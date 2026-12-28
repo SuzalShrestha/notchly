@@ -157,7 +157,7 @@ enum Settings {
 /// A closed-notch activity: content on each side of the camera housing.
 struct LiveActivity: Identifiable {
     enum Kind: String, CaseIterable, Codable {
-        case hud, media, timerRunning, timerExpired, agentWorking, agentAlert, batteryVisualizer, fileDownloading, tray, calendar, bluetooth
+        case hud, media, timerRunning, timerExpired, agentWorking, agentAlert, batteryVisualizer, fileDownloading, tray, calendar
         var title: String {
             switch self {
             case .hud: "Volume & brightness HUD"
@@ -170,7 +170,6 @@ struct LiveActivity: Identifiable {
             case .fileDownloading: "Downloads"
             case .tray: "Tray files"
             case .calendar: "Upcoming event"
-            case .bluetooth: "AirPods and Bluetooth"
             }
         }
     }

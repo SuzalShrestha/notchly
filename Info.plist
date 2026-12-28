@@ -17,6 +17,5 @@
 <key>NSCalendarsFullAccessUsageDescription</key><string>Notchly shows your upcoming events in the notch and adds the events you create.</string>
 <key>NSCameraUsageDescription</key><string>Notchly shows your camera in the Mirror widget. Video never leaves your Mac.</string>
 <key>NSLocationWhenInUseUsageDescription</key><string>Notchly uses your approximate location for the Weather widget.</string>
-<key>NSBluetoothAlwaysUsageDescription</key><string>Notchly shows your AirPods and other Bluetooth devices beside the notch when they connect, if you turn this on.</string>
 <key>NSLocationUsageDescription</key><string>Notchly uses your approximate location for the Weather widget.</string>
 </dict></plist>
