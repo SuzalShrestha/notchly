@@ -1,0 +1,11 @@
+# clean release build at 27ac066 2026-12-28T11:47:49Z
+Building for production...
+[2 / 5] Notchly-product
+[3 / 6] Notchly-product
+/Users/sujal/orca/workspaces/Notchly/notchly-complete/Package.swift: Notchly-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/usr/lib' not found
+/Users/sujal/orca/workspaces/Notchly/notchly-complete/Package.swift: Notchly-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/Library/Frameworks' not found
+[5 / 6] Notchly-product
+[6 / 6] Notchly-product
+Build complete! (46.57 secs)
+exit=0
+warnings (excluding missing CLT search paths): 0

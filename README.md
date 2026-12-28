@@ -109,7 +109,7 @@ AI usage is read from local Claude Code and Codex logs. Agent events arrive over
 
 ## Uninstall
 
-1. Settings › Agents & AI Usage › **Remove hooks** (if you installed them).
+1. Settings › Agents & AI Usage › **Remove** on each connected agent's row.
 2. Quit Notchly from the menu bar and delete `Notchly.app`.
 3. Optionally delete your data:
 
@@ -140,8 +140,18 @@ Works with Xcode or with only the Command Line Tools. With only the Command Line
 when it is installed: the macOS 27 SDK turns `@State` into a macro whose plugin ships only with Xcode.
 
 Launch flags: `--selftest` (assert checks for all parsers and state machines), `--snapshot <dir>` (render every notch
-state and widget to PNG), `--open <tab>` (open the notch at launch), `--settings` (open Settings at launch), `--dock`
+state, widget and Settings pane to PNG), `--open <tab>` (open the notch at launch), `--settings` (open Settings at launch), `--dock`
 (run as a regular app so UI-testing tools can see it).
+
+Test runs use a temporary folder, never your data. To run a separate dev copy next to the installed app:
+
+```bash
+NOTCHLY_BUNDLE_ID=com.sujal.notchly.dev ./make-app.sh
+NOTCHLY_HOME=/tmp/notchly-dev build/Notchly.app/Contents/MacOS/Notchly --open nook
+```
+
+`NOTCHLY_HOME` holds the dev copy's data, preferences and agent hook files; it does not update itself or send Apple
+Events. Release signing and notarization: see [docs/RELEASING.md](docs/RELEASING.md).
 
 Every push builds the app, runs the self-tests and uploads the snapshots on GitHub Actions. Pushing a `v*` tag that
 matches the version in `Info.plist` also publishes a release with `Notchly.zip` and its checksum.
@@ -169,11 +179,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code layout and guidelines, and [
 
 | NotchNook feature | Notchly | Notes |
 |---|---|---|
-| Notch shell: hover open, click open, Esc, haptics, multi-display, notchless handle | yes | vertical "scrub" gesture not built |
+| Notch shell: hover open, click open, swipe, Esc, haptics, multi-display, notchless handle, hide in full screen | yes | |
 | Navigation dock (compact / icons / dots) + ⌃⌘1–7 | yes | |
-| Nook widget grid + reorder | yes | reorder in Settings, not drag-in-place edit mode |
+| Nook widget grid + reorder | yes | right-click a widget to move or remove it; no drag-in-place edit mode |
 | Widgets: media, calendar, weather, timer, to-dos, activity, AI usage, pulse, clipboard, notes, tray, volume, shortcuts, mirror, quick apps | yes (15/15) | |
-| Music tab: artwork, scrubber, transport, synced lyrics (LRCLIB) | yes | Spotify + Apple Music via AppleScript; no system-wide MediaRemote source, no queue, no app volume mixer |
+| Music tab: artwork, scrubber, transport, synced lyrics (LRCLIB), output picker | yes | Spotify + Apple Music via AppleScript; no system-wide MediaRemote source, no queue, no app volume mixer |
 | Media live activity + visualizer | yes | bars are simulated, not an audio tap |
 | Volume HUD | yes | shown beside the system HUD, does not replace it |
 | Tray: drop, thumbnails, drag out, AirDrop, share, persist | yes | no file converter |

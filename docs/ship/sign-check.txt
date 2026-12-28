@@ -1,0 +1,4 @@
+tools: ok (codesign, notarytool, stapler, spctl)
+version: 1.3.0, bundle ID: com.sujal.notchly
+signing identity: DEVELOPER_ID not set (owner step)
+notary profile: NOTARY_PROFILE not set (owner step)

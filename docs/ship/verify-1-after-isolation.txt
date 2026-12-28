@@ -1,0 +1,11 @@
+# verify.sh at 6d027f9 2026-12-28T11:27:06Z
+Build complete! (28.43 secs)
+build/Notchly.app: replacing existing signature
+built build/Notchly.app
+Build complete! (0.24 secs)
+sandbox_extension_consume failed: 1 (Operation not permitted)
+selftest: ok
+snapshot: done
+reel: 888 frames
+wrote pet-reel.mp4
+exit=0

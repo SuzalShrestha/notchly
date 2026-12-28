@@ -4,7 +4,45 @@ All notable changes to Notchly. Versions follow [semantic versioning](https://se
 
 ## Unreleased
 
+### Added
+
+- **Hide in full screen** (Settings › General › Displays, on by default): while a full-screen app or video owns a
+  display, that display's closed notch shows nothing and hover does not open it. Shortcuts still open it.
+- **Swipe** down with two fingers on the closed notch to open it; swipe up on the top bar to close it.
+- **Sound output picker:** click the device name in the Volume widget to choose where sound plays.
+- **Right-click a Nook widget** to move it left or right, remove it, or add widgets.
+- The Music tab says when macOS does not let Notchly read Music or Spotify, and opens the Automation settings.
+- Empty Music tab: **Open Music** and **Open Spotify** buttons. Calendar widget: **Allow Calendar** button.
+- `scripts/sign-and-notarize.sh` and `docs/RELEASING.md`: Developer ID signing and notarization for the owner.
+
+### Changed
+
+- Calendar access is asked for when you press **Allow Access**, not at launch.
+- **Clear history** (Clipboard) and **Clear tray** need a second click within 3 seconds.
+- Tab content comes in from the side of its icon in the dock; the timer and battery digits roll.
+- Smaller text is easier to read: secondary text now meets WCAG AA contrast (4.9:1, was 2.7:1).
+- Every round icon button has a VoiceOver name and a tooltip; the timer ruler works with VoiceOver.
+- Test runs (`--selftest`, `--snapshot`, `--pet-reel`) use a temporary folder, and `NOTCHLY_HOME=<dir>` gives a
+  dev copy its own data, preferences and agent hook files. A sandboxed copy never updates itself.
+- `make-app.sh --run` stops only the copy it built, not the one in Applications. `NOTCHLY_BUNDLE_ID` builds a dev copy.
+
+### Performance
+
+- Settings and the Welcome Tour are released when closed, so their animations stop.
+- Reduce Motion is read once and kept current by a notification.
+- Now Playing polls every 2 s while playing (6 s paused); the visualiser and spinners draw in a Canvas.
+- Repeating timers carry a tolerance; mascot frames use fewer fill operations.
+- Roaming mascots look at the window list every 2 s instead of every 0.5 s while they stand still.
+
 ### Fixed
+
+- A notch opened with ⌃⌘1–7, the menu bar menu or `--open` no longer closes at the first mouse move. It stays open
+  until the pointer has been on it, you click elsewhere, or press Esc.
+- A display change (a display added, removed or rearranged) no longer closes an open notch or loses what you typed
+  in it; only displays whose layout changed get a new notch window.
+- The Mac no longer wakes to a notch that stays open: sleep closes it, and wake checks the displays again.
+- On a second display, the pointer at the very top edge now opens that display's notch.
+- The timer ruler no longer cuts off the numbers at its edges.
 
 - **Show on › Main display** now means the display with the menu bar. Before, it meant the display with keyboard
   focus, so the notch could move to an external display when Settings was open there.

@@ -1,0 +1,49 @@
+# Baseline at 429cdbd 2026-12-28T11:22:54Z
+ProductName:		macOS
+ProductVersion:		27.3.1
+BuildVersion:		26C91
+swift-driver version: 1.168.6 Apple Swift version 6.4.4 (swiftlang-6.4.4.3.6 clang-2100.5.3.3)
+Target: arm64-apple-macosx27.3.0
+## ./make-app.sh
+Build complete! (58.41 secs)
+build/Notchly.app: replacing existing signature
+built build/Notchly.app
+exit=0
+## swift build (debug)
+[91 / 162]
+[92 / 162]
+[93 / 162]
+[100 / 162]
+[101 / 162]
+[102 / 162]
+[108 / 162]
+[109 / 162]
+[110 / 162]
+[113 / 162]
+[114 / 162]
+[115 / 162]
+[126 / 162]
+[130 / 162]
+[131 / 162]
+[135 / 162]
+[137 / 162]
+[138 / 162]
+[141 / 162]
+[142 / 162]
+[143 / 162]
+[144 / 162]
+[145 / 162]
+[146 / 162]
+[157 / 162] Notchly-product
+[158 / 162] Notchly-product
+[160 / 162] Notchly-product
+/Users/sujal/orca/workspaces/Notchly/notchly-complete/Package.swift: Notchly-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/usr/lib' not found
+/Users/sujal/orca/workspaces/Notchly/notchly-complete/Package.swift: Notchly-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/Library/Frameworks' not found
+Build complete! (39.34 secs)
+exit=0
+
+## Note: verify.sh run steps not run on the baseline
+On 429cdbd, `--selftest` and `--snapshot` use the real data folder (~/Library/Application Support/Notchly)
+and, for the bundled app, the real com.sujal.notchly preferences (Snapshot.swift writes the Agents layout).
+A HOME override does not redirect Foundation paths (tested). To protect the owner's data, the run steps
+were first executed after the isolation commit (see docs/ship/verify-*.txt).

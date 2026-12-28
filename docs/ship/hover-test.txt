@@ -1,0 +1,10 @@
+# Live pointer test: UNVERIFIED
+Tried on 2026-12-28 with the dev build (com.sujal.notchly.dev, NOTCHLY_HOME sandbox).
+A helper posted CGEvent mouse-moved events at the HID tap. The cursor did not move:
+  ./mv 300 700  -> cursor stays at (706.5, 461.9)
+macOS drops posted events from a process without Accessibility permission. Granting it changes the
+privacy database (TCC), which the brief does not allow. The hover zone, the top-edge rule, the
+shortcut-open rule and the close rule are checked by NotchGeometry.selfTest (see selftest output).
+Live evidence that was possible:
+- A notch opened with --open nook stays open while the pointer is elsewhere (pixel probe inside
+  the open shape = 37 37 37, the card colour), see screens/live-open-nook-builtin.png.

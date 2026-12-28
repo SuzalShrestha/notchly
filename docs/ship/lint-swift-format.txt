@@ -1,0 +1,19 @@
+# swift format lint (default rules, no project config; information only) 2026-12-28T11:44:19Z
+8933 Indentation
+1429 LineLength
+1168 DoNotUseSemicolons
+ 270 AddLines
+ 104 OneVariableDeclarationPerLine
+  70 Spacing
+  33 TrailingComma
+  17 RemoveLine
+  14 OneCasePerLine
+   6 EndOfLineComment
+   4 ReplaceForEachWithForLoop
+   3 NoParensAroundConditions
+   3 AlwaysUseLowerCamelCase
+   1 Sources/Notchly/Features/Calendar.swift:479:5: note: add 'fileprivate' access modifier to this declaration
+   1 OrderedImports
+   1 NoBlockComments
+   1 NoAccessLevelOnExtensionDeclaration
+   1 GroupNumericLiterals
