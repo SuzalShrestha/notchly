@@ -8,8 +8,8 @@
 | Reviewer finding 3 (swipe reopen) | done 0dafb84 | NotchGeometry.hoverMayOpen self-test |
 | Reviewer finding 4 (battery Reduce Motion) | done 0dafb84 | NotchView.swift Motion.respecting |
 | Origin check | done ea578a0 | docs/ship/provenance.txt (17 findings) |
-| Matrix: one row per NotchNook feature with URL | in progress | docs/ship/feature-matrix.csv |
-| Missing features | in progress: converter 3575c30, Glass look 7d02c3d | self-tests |
+| Matrix: one row per NotchNook feature with URL | done (this commit) | docs/ship/FEATURE_MATRIX.md, 83 rows |
+| Missing features | done for what does not need the owner: converter 3575c30 + security fix 9e7cdde, Glass look 7d02c3d; rest waiting-owner or not-built in the matrix | self-tests |
 | D07 redesign | in progress: widgets, Calendar, Clipboard, Settings rows 0dafb84 + 8acf966; open: closed-notch wings, Agents views, onboarding | snapshots |
 | Manual pointer checklist | not started (written last, on the final SHA) | docs/ship/TEST_CASES.md |
 | Replies to msg_bb2a2f508d39 | sent: msg_d7148bf28737 (launch report), msg_438a2c0fdd1b (fix 9984223) | |
