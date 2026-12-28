@@ -54,6 +54,15 @@ enum Snapshot {
         render("closed-activity", closed)
         LiveActivityCenter.shared.remove(.batteryVisualizer)
 
+        // The open notch in the Glass look (macOS 26).
+        if NotchLook.glassAvailable {
+            Settings.general.value.openLook = .glass
+            let g = NotchModel(screenID: 0, notchSize: notch, hasPhysicalNotch: true)
+            g.isOpen = true
+            renderHosted("open-nook-glass", g)
+            Settings.general.value.openLook = .black
+        }
+
         // Calendar before access is granted, then the agenda with sample events (the widgets below use them too).
         let access = NotchModel(screenID: 0, notchSize: notch, hasPhysicalNotch: true)
         access.mode = .calendar

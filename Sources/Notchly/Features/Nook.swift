@@ -10,6 +10,7 @@ enum Features {
         ClipboardFeature.start()
         CalendarFeature.start()
         AgentsFeature.start()
+        BluetoothMonitor.shared.update()
     }
 
     /// `Notchly --selftest`: runs each feature's assert-based checks, then exits.

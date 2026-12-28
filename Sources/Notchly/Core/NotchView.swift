@@ -8,8 +8,7 @@ struct NotchRootView: View {
         let shape = NotchShape(bottomRadius: NotchShape.bottomRadius(height: size.height, notch: model.notchSize),
                                earRadius: NotchShape.earRadius(size: size, notch: model.notchSize))
         ZStack(alignment: .top) {
-            shape
-                .fill(Theme.panel)
+            NotchBody(shape: shape, isOpen: model.isOpen)
                 .shadow(color: .black.opacity(model.isOpen ? 0.55 : 0), radius: 14, y: 6)
             if model.isOpen {
                 OpenNotchContent(model: model, ear: shape.earRadius)
@@ -156,6 +155,25 @@ struct ModeContent: View {
         case .prompter: PrompterView()
         case .clipboard: ClipboardView()
         case .agents: AgentsView()
+        }
+    }
+}
+
+/// The black notch, or glass while open when Settings › General › Look is Glass (macOS 26 and later).
+private struct NotchBody: View {
+    let shape: NotchShape
+    let isOpen: Bool
+    var body: some View {
+        if isOpen, Settings.general.value.openLook == .glass, #available(macOS 26, *) {
+            // A dark tint keeps white text readable on light wallpapers; the top stays black where it meets the housing.
+            shape.fill(.clear)
+                .glassEffect(.regular.tint(.black.opacity(0.45)), in: shape)
+                .overlay(alignment: .top) {
+                    LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 40)
+                        .clipShape(shape).allowsHitTesting(false)
+                }
+        } else {
+            shape.fill(Theme.panel)
         }
     }
 }

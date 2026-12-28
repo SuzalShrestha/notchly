@@ -136,6 +136,15 @@ struct GeneralSettings: Codable, Equatable {
     var hiddenModes: [NotchMode] = []
     /// While a full-screen app owns a display, its closed notch shows nothing and hover does not open it.
     var hideInFullScreen = true
+    /// Look of the open notch. The closed notch is always black, to blend with the camera housing.
+    var openLook: NotchLook = .black
+}
+
+enum NotchLook: String, Codable, CaseIterable {
+    case black, glass
+    var title: String { self == .black ? "Black" : "Glass" }
+    /// Glass needs macOS 26 (SwiftUI glassEffect).
+    static var glassAvailable: Bool { if #available(macOS 26, *) { true } else { false } }
 }
 
 @MainActor
@@ -148,7 +157,7 @@ enum Settings {
 /// A closed-notch activity: content on each side of the camera housing.
 struct LiveActivity: Identifiable {
     enum Kind: String, CaseIterable, Codable {
-        case hud, media, timerRunning, timerExpired, agentWorking, agentAlert, batteryVisualizer, fileDownloading, tray, calendar
+        case hud, media, timerRunning, timerExpired, agentWorking, agentAlert, batteryVisualizer, fileDownloading, tray, calendar, bluetooth
         var title: String {
             switch self {
             case .hud: "Volume & brightness HUD"
@@ -161,6 +170,7 @@ struct LiveActivity: Identifiable {
             case .fileDownloading: "Downloads"
             case .tray: "Tray files"
             case .calendar: "Upcoming event"
+            case .bluetooth: "AirPods and Bluetooth"
             }
         }
     }

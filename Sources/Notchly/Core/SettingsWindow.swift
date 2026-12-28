@@ -160,6 +160,16 @@ private struct GeneralPane: View {
                 }
             }
             SettingsCard(title: "Appearance") {
+                SettingsRow(title: "Look of the open notch",
+                            subtitle: NotchLook.glassAvailable ? "The closed notch stays black to match the camera." : "Glass needs macOS 26 or later.") {
+                    Picker("", selection: s.binding(\.openLook)) {
+                        ForEach(NotchLook.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented).labelsHidden().fixedSize()
+                    .disabled(!NotchLook.glassAvailable)
+                    .accessibilityLabel("Look of the open notch")
+                }
+                Divider()
                 SettingsRow(title: "Navigation style") {
                     Picker("", selection: s.binding(\.navigationDockStyle)) {
                         ForEach(NavigationDockStyle.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
@@ -253,8 +263,16 @@ private struct LiveActivitiesPane: View {
                     Toggle("", isOn: s.binding(\.showHUDReplacement)).labelsHidden().toggleStyle(.switch)
                 }
             }
+            SettingsCard(title: "AirPods and Bluetooth") {
+                SettingsRow(title: "Show when a device connects",
+                            subtitle: "Shows the device and its battery beside the notch. Off by default; while on, Notchly reads the macOS Bluetooth report every 30 seconds. macOS may ask for Bluetooth access; if you deny it, this stays empty.") {
+                    Toggle("", isOn: BluetoothMonitor.settings.binding(\.enabled)).labelsHidden().toggleStyle(.switch)
+                        .onChange(of: BluetoothMonitor.settings.value.enabled) { BluetoothMonitor.shared.update() }
+                        .accessibilityLabel("Show AirPods and Bluetooth devices when they connect")
+                }
+            }
             SettingsCard(title: "Activities") {
-                ForEach(LiveActivity.Kind.allCases.filter { $0 != .hud }, id: \.self) { kind in
+                ForEach(LiveActivity.Kind.allCases.filter { $0 != .hud && $0 != .bluetooth }, id: \.self) { kind in
                     SettingsRow(title: kind.title) {
                         Toggle("", isOn: Binding(
                             get: { !s.value.disabledKinds.contains(kind) },
