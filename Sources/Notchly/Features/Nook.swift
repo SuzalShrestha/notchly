@@ -17,6 +17,8 @@ enum Features {
         // A test run must never read or write the installed app's data, preferences or agent hook files.
         let sandbox = AppPaths.sandbox?.path ?? "/nonexistent"
         precondition(DataFile.folder.path.hasPrefix(sandbox) && AppPaths.home.path == sandbox && AppPaths.defaults != .standard)
+        let l = AppPaths.layout
+        print("paths: data \(l.dataFolder.path) | prefs \(l.preferencesSuite ?? "app domain") | socket \(l.socket.path) | hooks \(l.hookURLs[0].deletingLastPathComponent().deletingLastPathComponent().path) | update \(l.mayUpdate) | login \(l.mayUseLoginItem)")
         // Hook targets and usage logs come from the same list the path test checks.
         precondition(Set(HookTarget.all.map(\.path)) == Set(PathLayout.hookFiles) && HookTarget.all.allSatisfy { $0.url.path.hasPrefix(sandbox) })
         precondition(!Updates.canInstall)
