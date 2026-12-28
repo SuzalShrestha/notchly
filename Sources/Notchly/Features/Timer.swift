@@ -158,8 +158,10 @@ private struct TimerClock: View {
     let size: CGFloat
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            Text(TimerEntry.clock(entry.remaining(at: ctx.date)))
+            let clock = TimerEntry.clock(entry.remaining(at: ctx.date))
+            Text(clock)
                 .font(.system(size: size, weight: .semibold, design: .rounded).monospacedDigit())
+                .contentTransition(.numericText(countsDown: true)).animation(Motion.respecting(Motion.snappy), value: clock)
                 .foregroundStyle(Theme.accent)
                 .lineLimit(1).minimumScaleFactor(0.5)
         }

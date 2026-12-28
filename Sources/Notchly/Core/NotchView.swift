@@ -62,7 +62,7 @@ private struct OpenNotchContent: View {
                 .frame(width: model.shapeSize.width - pad * 2, height: model.mode.contentSize.height)
                 .padding(pad)
                 .id(model.mode)
-                .transition(.opacity.combined(with: .scale(scale: 0.97)))
+                .transition(.tab(forward: model.movesForward))
         }
         .padding(.horizontal, ear)
         .foregroundStyle(.white)
@@ -134,6 +134,7 @@ private struct TopBarStatus: View {
         if b.hasBattery {
             HStack(spacing: 4) {
                 Text("\(b.percent)%").font(Theme.caption.weight(.semibold)).monospacedDigit()
+                    .contentTransition(.numericText()).animation(Motion.snappy, value: b.percent)
                 Image(systemName: b.symbol)
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(b.isCharging ? Theme.green : (b.percent <= 20 ? .red : .white), .white.opacity(0.4))

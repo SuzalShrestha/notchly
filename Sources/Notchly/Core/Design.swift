@@ -104,6 +104,24 @@ enum Motion {
     }
 }
 
+private struct BlurFade: ViewModifier {
+    let radius: CGFloat
+    let opacity: Double
+    func body(content: Content) -> some View { content.blur(radius: radius).opacity(opacity) }
+}
+
+extension AnyTransition {
+    /// Fade through a light blur, so content dissolves instead of popping.
+    static var blurFade: AnyTransition { .modifier(active: BlurFade(radius: 6, opacity: 0), identity: BlurFade(radius: 0, opacity: 1)) }
+
+    /// A tab's content comes in from the side its icon is on in the dock; the old content dissolves in place.
+    static func tab(forward: Bool) -> AnyTransition {
+        if Motion.reduceMotion { return .opacity }
+        return .asymmetric(insertion: .offset(x: forward ? 22 : -22).combined(with: .blurFade),
+                           removal: .scale(scale: 0.98).combined(with: .opacity))
+    }
+}
+
 /// Notch body with rounded bottom corners and concave top "ears" that sit outside the body.
 /// Path and radii match NotchShape.path(in:) in the app binary and the website's notch module
 /// (docs/index.html draws the same path): cubic corners with a 0.62 control factor.

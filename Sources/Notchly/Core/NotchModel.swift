@@ -71,6 +71,8 @@ final class NotchModel {
     @ObservationIgnored var pointerEntered = false
     /// A full-screen app owns this display: the closed notch draws nothing and hover does not open it.
     var fullScreenApp = false
+    /// The tab being opened sits right of the current one in the dock: its content comes in from that side.
+    @ObservationIgnored private(set) var movesForward = true
     /// Last mode the user picked; reopening returns there.
     @ObservationIgnored var lastMode: NotchMode = .nook
     /// Set by the window controller: gives keyboard focus back when the notch closes.
@@ -112,6 +114,7 @@ final class NotchModel {
             NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
         }
         if !isOpen { pointerEntered = hovering }
+        aim(at: target)
         withAnimation(Motion.open(speed: Settings.general.value.notchOpenSpeed.multiplier)) {
             self.mode = target
             isOpen = true
@@ -121,7 +124,13 @@ final class NotchModel {
     func select(_ mode: NotchMode) {
         lastMode = mode
         keyboardPinned = false
+        aim(at: mode)
         withAnimation(Motion.snappy) { self.mode = mode }
+    }
+
+    private func aim(at target: NotchMode) {
+        let all = NotchMode.allCases
+        movesForward = (all.firstIndex(of: target) ?? 0) >= (all.firstIndex(of: mode) ?? 0)
     }
 
     func close() {
