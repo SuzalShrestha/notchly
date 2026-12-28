@@ -185,3 +185,34 @@ Assets.car or settings.
    line. Status: no evidence of copying (unconfirmed against NotchNook's strings, which were not opened).
 17. Old commits with derived material: f8a47a3, fd6813c, 52dcf6f (main) and 9ae5aa5 (payments branch). History was not
    rewritten; owner decision.
+
+# Second search after review (item 8c), 2026-12-28T17:01:08Z
+$ git grep -nE "184|handleSize|0\.62|0\.88|0\.95|0\.48|0\.65|Assets\.car|NotchNook|measured|disassembl|in the original" -- Sources docs/index.html
+Sources/Notchly/Core/App.swift:165:    /// the onboarding illustrations) go on drawing at 30 fps where nobody can see them, which measured about
+Sources/Notchly/Core/Design.swift:300:                .scaleEffect(configuration.isPressed ? 0.95 : 1)
+Sources/Notchly/Core/Design.swift:318:            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+Sources/Notchly/Core/Illustrations.swift:84:    let inner = CGRect(x: r.minX + ear + 12, y: r.minY + h * 0.26, width: w - 24, height: h * 0.62)
+Sources/Notchly/Core/Illustrations.swift:101:    c.fill(Path(roundedRect: CGRect(x: tx, y: card.minY + card.height * 0.70, width: tw * 0.62, height: 3), cornerRadius: 1.5
+Sources/Notchly/Core/NotchView.swift:103:                        Circle().fill(badge ? Theme.warning : .white.opacity(selected ? 0.95 : 0.3)).frame(width: 6, height: 6)
+Sources/Notchly/Core/NotchWindow.swift:141:        // Notched display: the full-screen window starts below the camera housing (measured: 0,39 on a 38 pt notch).
+Sources/Notchly/Core/Onboarding.swift:189:                        .fill(.white.opacity(p == page ? 0.95 : 0.25))
+Sources/Notchly/Core/SettingsWindow.swift:314:                    Text("Free and open source under the MIT license. An independent project, not affiliated with NotchNook 
+Sources/Notchly/Features/Agents.swift:1154:        let apex = PetPainter.hop(0.49, height: 0.1), land = PetPainter.hop(0.88, height: 0.1)
+Sources/Notchly/Features/Calendar.swift:336:                                         .init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
+Sources/Notchly/Features/Pet.swift:748:            symbol(&g, a.symbol, at: at(0, 0.03), size: r, tint: a.tint, angle: cycle(1.3) > 0.88 ? 0.15 * side : 0)
+Sources/Notchly/Features/Pet.swift:750:            if k < 0.88 {   // a crumpled page tossed in
+Sources/Notchly/Features/Pet.swift:751:                let q = k / 0.88
+Sources/Notchly/Features/Pet.swift:805:        g.fill(shape, with: .color(Color(hex: 0x0D1117).opacity(0.95)))
+Sources/Notchly/Features/Pet.swift:895:            var cc = g; cc.opacity = 0.35 + 0.65 * max(0, sin(t * 5 - Double(i) * 0.9))
+Sources/Notchly/Features/Pet.swift:907:        bubble.addLine(to: CGPoint(x: c.x - r * 0.95, y: c.y + r * 1.35))
+Sources/Notchly/Features/Pet.swift:908:        bubble.addLine(to: CGPoint(x: c.x - r * 0.05, y: c.y + r * 0.95))
+Sources/Notchly/Features/Pet.swift:1214:                    .background(Color.black.opacity(0.88), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+Sources/Notchly/Features/Prompter.swift:160:                                         .init(color: .black, location: 0.62), .init(color: .clear, location: 0.86)],
+Sources/Notchly/Features/Timer.swift:276:                                     .init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
+docs/index.html:426:    <span>Notchly is an independent project. It is not affiliated with NotchNook or lo.cafe.</span>
+Result of the second search: the remaining matches are generic opacities, gradient stops, animation timings and
+illustration sizes with no comment or other sign of origin (no evidence of copying). NotchWindow.swift's "measured"
+note was Notchly's own measurement of macOS in this task and now says so. The illustration notch uses NotchShape,
+which is Notchly's own path. Replaced in this round: the 184 pt handle in Snapshot.swift and in the self-test, and
+the "generalSettings.handleSize = [184, 8]" comment in NotchModel.swift. README line 25 now says that earlier versions
+used measured values and that the current shape, motion, colours and spacing are Notchly's own.

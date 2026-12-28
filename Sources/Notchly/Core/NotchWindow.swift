@@ -138,7 +138,7 @@ enum NotchGeometry {
         precondition(contains(external, CGPoint(x: 2000, y: 1080)) && !external.contains(CGPoint(x: 2000, y: 1080)))
         precondition(!contains(external, CGPoint(x: 3432, y: 500)))
         let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
-        // Notched display: the full-screen window starts below the camera housing (measured: 0,39 on a 38 pt notch).
+        // Notched display: the full-screen window starts below the camera housing (observed on this Mac with macOS 27: 0,39 on a 38 pt notch).
         precondition(isFullScreen(windows: [CGRect(x: 0, y: 39, width: 1512, height: 943)], screen: screen, topInset: 38, desktopVisible: false))
         precondition(isFullScreen(windows: [screen], screen: screen, topInset: 24, desktopVisible: false))
         // The same frame from a zoomed window (auto-hidden menu bar and Dock) in a normal Space: the desktop is still there.

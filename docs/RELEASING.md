@@ -49,6 +49,10 @@ and writes `Notchly.zip` and `Notchly.zip.sha256`.
   move to Applications before it creates anything. It never replaces a newer copy, puts an older one in the Trash
   only after the user agrees, and leaves the original where it is. If the user chooses Not Now, it runs with the
   usual settings and keeps updates and launch at login off.
+- **Quarantine.** A downloaded app carries `com.apple.quarantine`, and a file copy keeps it, so a moved copy could be
+  translocated again and ask to move again. After the user agrees and after the copy's bundle ID and code signature
+  are checked, Notchly removes the attribute from the new copy in Applications only. It never changes the attribute on
+  the original or on any other file. The moved copy runs from Applications, so the prompt does not come back.
 
 - The first Developer ID build changes the app's code signature. macOS then asks once again for Calendars,
   Automation (Music, Spotify), Location and Camera access, because those grants belong to the old signature.

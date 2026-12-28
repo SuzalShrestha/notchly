@@ -26,7 +26,9 @@ All notable changes to Notchly. Versions follow [semantic versioning](https://se
 ### Changed
 
 - Notchly's own notch shape, motion, colours and spacing replace values that were taken from NotchNook. The focus
-  timer now starts at 25 minutes. The handle on displays without a notch is 200 × 6 pt. Saved settings are kept.
+  timer starts at 25 minutes on new installs; an existing install that never changed it keeps 10 minutes. The handle
+  on displays without a notch is 200 × 6 pt and the content padding is 14 pt for everyone who did not set their own
+  (General settings you changed are kept). The Slower and Slowest opening speeds are a little slower than before.
 - Only a release build in Applications uses your data. Development and test copies (any other bundle ID, a build
   without the release marker, or the bare binary) keep their own data in `~/Library/Application Support/NotchlyDev`.
 - Settings rows, Clipboard cards, agent cards, calendar days and the closed-notch wings are named for VoiceOver.

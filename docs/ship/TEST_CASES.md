@@ -39,13 +39,15 @@ display sleeps. Re-check case 4 when the displays are awake.
 
 ## Manual pointer checklist for the owner (about 12 minutes)
 
-Candidate: commit bee3c26 on branch SuzalShrestha/notchly-complete, version 1.3.0 plus the Unreleased changes.
-Later commits on this branch change only documents. Do the steps with a trackpad. Write P (pass) or F (fail).
+Candidate: commit CANDIDATE on branch SuzalShrestha/notchly-complete, version 1.3.0 plus the Unreleased changes.
+Later commits on this branch change only documents. Use a trackpad. Write P (pass) or F (fail).
 Steps marked [2nd display] need an external display; skip them if you have none.
+In the test copy, do not turn on Launch at login and do not press Connect for any agent.
 
 Before you start
 - A. Quit the installed Notchly: menu bar icon › Quit Notchly. (Two notches on one screen would confuse the result.)
-- B. In Terminal, in the repository folder: `git checkout bee3c26 && NOTCHLY_BUNDLE_ID=com.sujal.notchly.dev ./make-app.sh --run`
+- B. In Terminal, in your Notchly repository folder (this does not change your own checkout):
+  `git worktree add /tmp/notchly-check CANDIDATE && cd /tmp/notchly-check && NOTCHLY_BUNDLE_ID=com.sujal.notchly.dev ./make-app.sh --run`
 - C. Check that it uses test data: menu bar icon › Settings… › About › Data folder must show
   `~/Library/Application Support/NotchlyDev/com.sujal.notchly.dev/Data`. If it shows `.../Application Support/Notchly`, stop here.
 
@@ -64,13 +66,14 @@ Before you start
 | 11 | Switch to another Space (⌃→) and point at the notch. | It opens there too. | C13 | |
 | 12 | VoiceOver on (⌘F5). Open Settings, move through General. Open the notch with ⌃⌘6 and move through Clipboard. VoiceOver off (⌘F5). | Each switch is read with its row name; buttons and cards have names. | D03, D07 | |
 | 13 | [2nd display] Point at the very top centre of the external display. | That display's handle opens its own notch. | C08, C09 | |
-| 14 | [2nd display] On the built-in display, open Calendar (⌃⌘3), press +, type a title. Unplug the external display. | The notch stays open with your text. | C11 | |
+| 14 | [2nd display] On the built-in display, open Clipboard (⌃⌘6), click the search field, type a word. Unplug the external display. | The notch stays open with your text in the search field. | C11 | |
 | 15 | [2nd display] Plug it back in. | A handle appears on it again. | C11 | |
 | 16 | Open the notch, then Apple menu › Sleep. Wake the Mac. | The notch is closed and opens on hover. | C12 | |
 | 17 | Start dragging a file from Finder and shake the pointer left and right quickly. Drop the file on the shelf that appears. Drag it out again onto the desktop, then click × on the shelf. | A Pocket shelf appears under the pointer, takes the file, lets you drag it out, and closes. | F33 | |
 
 When you finish
 - D. Quit the test copy: menu bar icon › Quit Notchly.
-- E. Optional: delete its data with `rm -rf ~/Library/Application\ Support/NotchlyDev`.
-- F. Open your installed Notchly again from Applications.
-- G. Send the P/F column back; failed steps need a short note.
+- E. Remove the temporary checkout: `cd ~ && git -C <your Notchly repository> worktree remove --force /tmp/notchly-check` (it holds only this checkout and its build output)
+- F. Optional: delete the test data with `rm -rf ~/Library/Application\ Support/NotchlyDev`.
+- G. Open your installed Notchly again from Applications.
+- H. Send the P/F column back; failed steps need a short note.

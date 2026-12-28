@@ -1,7 +1,7 @@
 # clean release build at bee3c26 2026-12-28T16:49:47Z, fresh scratch path /var/folders/y7/1nrm3svj709gg2mxv7972xwh0000gn/T/notchly-clean.MtCgY4U6PF
 Building for production...
-/Users/sujal/orca/workspaces/Notchly/notchly-complete/Package.swift: Notchly-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/usr/lib' not found
-/Users/sujal/orca/workspaces/Notchly/notchly-complete/Package.swift: Notchly-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/Library/Frameworks' not found
+~/orca/workspaces/Notchly/notchly-complete/Package.swift: Notchly-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/usr/lib' not found
+~/orca/workspaces/Notchly/notchly-complete/Package.swift: Notchly-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/Library/Frameworks' not found
 Build complete! (53.79 secs)
 exit=0
 warnings (excluding missing CLT search paths): 0

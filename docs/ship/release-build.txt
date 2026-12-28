@@ -2,8 +2,8 @@
 Building for production...
 [2 / 5] Notchly-product
 [3 / 6] Notchly-product
-/Users/sujal/orca/workspaces/Notchly/notchly-complete/Package.swift: Notchly-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/usr/lib' not found
-/Users/sujal/orca/workspaces/Notchly/notchly-complete/Package.swift: Notchly-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/Library/Frameworks' not found
+~/orca/workspaces/Notchly/notchly-complete/Package.swift: Notchly-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/usr/lib' not found
+~/orca/workspaces/Notchly/notchly-complete/Package.swift: Notchly-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/Library/Frameworks' not found
 [5 / 6] Notchly-product
 [6 / 6] Notchly-product
 Build complete! (46.57 secs)

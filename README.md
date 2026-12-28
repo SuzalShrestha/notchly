@@ -21,8 +21,10 @@ https://github.com/user-attachments/assets/53fe51a1-182b-4129-afd0-3e4c19074752
 ![The open notch, Nook tab](docs/img/open-nook.png)
 
 Notchly is an independent, MIT-licensed project inspired by [NotchNook](https://getnotchnook.com/). It is not affiliated
-with NotchNook or lo.cafe. It ships none of NotchNook's images, fonts or text. Some design values (notch geometry, springs,
-colors) were measured from NotchNook's app and website; the [table below](#design-values-measured-from-notchnook) lists them.
+with NotchNook or lo.cafe. It ships none of NotchNook's images, fonts or text. Earlier versions used some design values
+(notch geometry, springs, colors) measured from NotchNook's app and website; the [table below](#design-values-measured-from-notchnook)
+lists them. The current notch shape, motion, colors and spacing are Notchly's own; the saved settings names still follow
+the old names so that existing settings are kept.
 
 ## What it does
 
@@ -122,8 +124,12 @@ defaults delete com.sujal.notchly
 
 - **Nothing appears at the top of the screen.** Check Settings › General › Displays. On a screen without a notch the
   resting notch is a thin handle; point at the top center to open it.
-- **Settings or history are missing.** Notchly uses your data only when it runs from Applications (or
-  ~/Applications). Move it there; a copy run from Downloads or another folder keeps separate data.
+- **Notchly asks to move to Applications.** A downloaded copy that runs from Downloads or a disk image uses your normal
+  settings, but cannot update itself or open at login until it is in Applications (or ~/Applications). Choose
+  **Move to Applications**, or drag it there in Finder.
+- **Settings or history are missing.** A copy you built yourself without `NOTCHLY_RELEASE=1` is a development copy and
+  keeps separate data in `~/Library/Application Support/NotchlyDev`. Use the release from GitHub, or build with
+  `NOTCHLY_RELEASE=1 ./make-app.sh`.
 - **macOS says the app is damaged or cannot be opened.** It is quarantined because it is not notarized; see step 3 of Install.
 - **Music shows nothing.** Allow Notchly to control Spotify or Music in System Settings › Privacy & Security › Automation.
 - **Agents tab stays empty.** Install the hooks (above), then start a *new* Claude Code session.
