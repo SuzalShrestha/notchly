@@ -102,7 +102,7 @@ final class NotchModel {
             return CGSize(width: notchSize.width + a.leadingWidth + a.trailingWidth + 24, height: notchSize.height)
         }
         if hasPhysicalNotch || hovering { return notchSize }
-        // Notchless screens rest as a thin handle (generalSettings.handleSize = [184, 8]).
+        // Displays without a notch rest as a thin handle (Settings: handleWidth × handleHeight).
         let g = Settings.general.value
         return CGSize(width: g.handleWidth, height: g.handleHeight)
     }

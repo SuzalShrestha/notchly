@@ -148,6 +148,35 @@ func moveTests() -> Int {
     let viaLink = try? BundleInstaller.install(link, into: t.apps, expectedID: "com.sujal.notchly", replace: false, verify: { _ in true }, trash: trashInto(t.trash))
     let isReal = viaLink.flatMap { try? fm.destinationOfSymbolicLink(atPath: $0.path) } == nil
     expect(viaLink.map(payload) == "new" && isReal, "source is a symlink: the real bundle is copied, not the link")
+    // Two Applications folders: use the one that has Notchly; never guess when both do.
+    let sys = URL(fileURLWithPath: "/T/Applications"), usr = URL(fileURLWithPath: "/T/home/Applications")
+    expect(MoveOffer.folder(systemHasCopy: false, userHasCopy: false, system: sys, user: usr) == sys, "no copy anywhere: /Applications")
+    expect(MoveOffer.folder(systemHasCopy: false, userHasCopy: true, system: sys, user: usr) == usr, "copy only in ~/Applications: use it")
+    expect(MoveOffer.folder(systemHasCopy: true, userHasCopy: false, system: sys, user: usr) == sys, "copy only in /Applications: use it")
+    expect(MoveOffer.folder(systemHasCopy: true, userHasCopy: true, system: sys, user: usr) == nil, "copies in both: do not guess")
+
+    // Quarantine: copyItem keeps it; the installer removes it from the new copy only, and only when asked.
+    t = fresh("quarantine")
+    let q = "0081;00000000;Test;"
+    _ = q.withCString { setxattr(t.src.path, "com.apple.quarantine", $0, strlen($0), 0, XATTR_NOFOLLOW) }
+    let qInner = t.src.appendingPathComponent("Contents/payload")
+    _ = q.withCString { setxattr(qInner.path, "com.apple.quarantine", $0, strlen($0), 0, XATTR_NOFOLLOW) }
+    let kept = try? BundleInstaller.install(t.src, into: t.apps, expectedID: "com.sujal.notchly", replace: false, verify: { _ in true }, trash: trashInto(t.trash))
+    expect(kept.map(BundleInstaller.hasQuarantine) == true, "without clearQuarantine the copy keeps quarantine (copyItem keeps it)")
+    try? fm.removeItem(at: t.apps.appendingPathComponent("Notchly.app"))
+    let cleared = try? BundleInstaller.install(t.src, into: t.apps, expectedID: "com.sujal.notchly", replace: false, clearQuarantine: true, verify: { _ in true }, trash: trashInto(t.trash))
+    let innerCleared = cleared.map { !BundleInstaller.hasQuarantine($0.appendingPathComponent("Contents/payload")) } ?? false
+    expect(cleared.map { !BundleInstaller.hasQuarantine($0) } == true && innerCleared, "with consent: new copy has no quarantine, inside too")
+    expect(BundleInstaller.hasQuarantine(t.src) && BundleInstaller.hasQuarantine(qInner), "the original keeps its quarantine")
+    t = fresh("quarantine-badsig")
+    _ = q.withCString { setxattr(t.src.path, "com.apple.quarantine", $0, strlen($0), 0, XATTR_NOFOLLOW) }
+    let rejected = (try? BundleInstaller.install(t.src, into: t.apps, expectedID: "com.sujal.notchly", replace: false, clearQuarantine: true, verify: { _ in false }, trash: trashInto(t.trash))) == nil
+    expect(rejected && BundleInstaller.hasQuarantine(t.src) && leftovers(t.apps).isEmpty, "bad signature: nothing cleared, nothing placed")
+    // No loop: the moved copy runs from Applications, so the layout does not ask again.
+    let moved = PathLayout.resolve(bundleID: "com.sujal.notchly", bundlePath: "/Applications/Notchly.app", releaseMarker: "release",
+                                   environment: [:], arguments: ["Notchly"], userHome: home, temp: temp, pid: 1)
+    expect(!moved.outsideApplications, "after the move the prompt does not come back")
+
     print("move tests: \(failures) failures\n")
     return failures
 }

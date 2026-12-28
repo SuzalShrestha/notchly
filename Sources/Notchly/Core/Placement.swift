@@ -12,11 +12,16 @@ enum Placement {
            NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: { $0 != .current }) { return }
 
         let fm = FileManager.default
-        let apps = URL(fileURLWithPath: "/Applications", isDirectory: true)
+        let system = URL(fileURLWithPath: "/Applications", isDirectory: true)
+        let user = fm.homeDirectoryForCurrentUser.appendingPathComponent("Applications", isDirectory: true)
+        let has = { (dir: URL) in fm.fileExists(atPath: dir.appendingPathComponent("Notchly.app").path) }
+        // Use the Applications folder that already has Notchly; never make a second copy; never guess between two.
+        let chosen = MoveOffer.folder(systemHasCopy: has(system), userHasCopy: has(user), system: system, user: user)
+        let apps = chosen ?? system
         let installedURL = apps.appendingPathComponent("Notchly.app")
         let installed = fm.fileExists(atPath: installedURL.path)
             ? (bundleID: BundleInstaller.bundleID(at: installedURL), version: BundleInstaller.version(at: installedURL) ?? "?") : nil
-        let offer = MoveOffer.decide(thisVersion: AppInfo.version, installed: installed)
+        let offer = chosen == nil ? .inBothFolders : MoveOffer.decide(thisVersion: AppInfo.version, installed: installed)
         let here = Bundle.main.bundleURL.deletingLastPathComponent().path
         let keep = "If you choose Not Now, Notchly runs from here with your usual settings, but cannot update itself or open at login until it is in Applications."
 
@@ -27,7 +32,7 @@ enum Placement {
         switch offer {
         case .move:
             alert.messageText = "Move Notchly to Applications?"
-            alert.informativeText = "Notchly is running from \(here). In Applications it can update itself and open at login. This copy stays where it is; you can delete it later.\n\n\(keep)"
+            alert.informativeText = "Notchly is running from \(here). It goes to \(apps.path). In Applications it can update itself and open at login. This copy stays where it is; you can delete it later.\n\n\(keep)"
             alert.addButton(withTitle: "Move to Applications")
         case .replaceOlder(let old):
             alert.messageText = "Replace Notchly \(old) in Applications?"
@@ -37,6 +42,9 @@ enum Placement {
             alert.messageText = "Notchly \(v) is already in Applications"
             alert.informativeText = "This copy is version \(AppInfo.version), which is not newer, so Notchly does not replace it. Open the copy in Applications instead.\n\n\(keep)"
             alert.addButton(withTitle: "Open the Copy in Applications")
+        case .inBothFolders:
+            alert.messageText = "Notchly is in two Applications folders"
+            alert.informativeText = "Both /Applications and the Applications folder in your home folder have Notchly. Keep one, move the other to the Trash, and open the one you kept.\n\n\(keep)"
         case .blockedByOtherApp:
             alert.messageText = "Another app named Notchly is in Applications"
             alert.informativeText = "Notchly does not replace an app it does not know. To use this copy from Applications, rename or remove the other app, then move this one there by hand.\n\n\(keep)"
@@ -44,12 +52,13 @@ enum Placement {
         alert.addButton(withTitle: "Not Now")
         let choice = alert.runModal()
         defer { NSApp.setActivationPolicy(CommandLine.arguments.contains("--dock") ? .regular : .accessory) }
-        guard choice == .alertFirstButtonReturn, offer != .blockedByOtherApp else { return }
+        guard choice == .alertFirstButtonReturn, offer != .blockedByOtherApp, offer != .inBothFolders else { return }
 
         if case .openInstalled = offer { relaunch(installedURL) }
         do {
             let target = try BundleInstaller.install(
                 Bundle.main.bundleURL, into: apps, expectedID: PathLayout.releaseBundleID, replace: offer != .move,
+                clearQuarantine: true,
                 verify: { codesignValid($0) },
                 trash: { url in
                     // A running copy of the old version would keep its files open: ask it to quit first.

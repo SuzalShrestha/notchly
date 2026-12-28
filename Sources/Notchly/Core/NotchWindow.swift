@@ -78,6 +78,17 @@ enum NotchGeometry {
         isOpen ? shape.insetBy(dx: -6, dy: -8) : shape.insetBy(dx: -8, dy: physicalNotch ? -2 : -6)
     }
 
+    /// Hover after a close the user asked for (swipe up, Esc): hover must not open the notch again until the pointer
+    /// has left it. Pure, so the whole sequence is tested.
+    struct HoverGate {
+        private(set) var suppressed = false
+        mutating func userClosed(pointerOnNotch: Bool) { suppressed = pointerOnNotch }
+        mutating func pointerLeft() { suppressed = false }
+        func mayOpen(isOpen: Bool, fullScreenApp: Bool, hoverEnabled: Bool) -> Bool {
+            hoverMayOpen(isOpen: isOpen, fullScreenApp: fullScreenApp, hoverEnabled: hoverEnabled, suppressedUntilExit: suppressed)
+        }
+    }
+
     /// True when the pointer on the closed notch may open it.
     static func hoverMayOpen(isOpen: Bool, fullScreenApp: Bool, hoverEnabled: Bool, suppressedUntilExit: Bool) -> Bool {
         !isOpen && !fullScreenApp && hoverEnabled && !suppressedUntilExit
@@ -98,8 +109,11 @@ enum NotchGeometry {
     /// (2) the display shows no desktop-icon window. (2) is what tells a full-screen Space from a zoomed window with
     /// an auto-hidden menu bar and Dock: the menu-bar windows stay listed in both, the desktop does not.
     /// All rects are in Core Graphics coordinates (origin at the top left of the main display).
-    static func isFullScreen(windows: [CGRect], screen: CGRect, topInset: CGFloat, desktopVisible: Bool) -> Bool {
-        guard !desktopVisible else { return false }
+    /// `desktopSignalReliable` is false when Finder does not draw a desktop (Finder not running, or desktop items turned
+    /// off): then a missing desktop window proves nothing, and the notch stays available (not full screen).
+    static func isFullScreen(windows: [CGRect], screen: CGRect, topInset: CGFloat, desktopVisible: Bool,
+                             desktopSignalReliable: Bool = true) -> Bool {
+        guard desktopSignalReliable, !desktopVisible else { return false }
         return windows.contains { w in
             abs(w.minX - screen.minX) <= 1 && abs(w.width - screen.width) <= 1
                 && abs(w.maxY - screen.maxY) <= 1 && w.minY >= screen.minY - 1 && w.minY - screen.minY <= topInset + 2
@@ -111,8 +125,8 @@ enum NotchGeometry {
         let closed = hoverZone(shape: shape, isOpen: false, physicalNotch: true)
         precondition(closed.contains(CGPoint(x: 900, y: 1132)) && closed.contains(CGPoint(x: 793, y: 1110)))
         precondition(!closed.contains(CGPoint(x: 900, y: 1090)) && !closed.contains(CGPoint(x: 780, y: 1120)))
-        let handle = hoverZone(shape: CGRect(x: 808, y: 1124, width: 184, height: 8), isOpen: false, physicalNotch: false)
-        precondition(handle.contains(CGPoint(x: 900, y: 1119)) && handle.contains(CGPoint(x: 900, y: 1132)))
+        let handle = hoverZone(shape: CGRect(x: 800, y: 1126, width: 200, height: 6), isOpen: false, physicalNotch: false)
+        precondition(handle.contains(CGPoint(x: 900, y: 1121)) && handle.contains(CGPoint(x: 900, y: 1132)) && !handle.contains(CGPoint(x: 900, y: 1118)))
         // A notch opened with a shortcut does not close when the pointer moves elsewhere.
         precondition(!closesOnLeave(isOpen: true, pointerEntered: false, keyboardPinned: false, keepOpenWhileTyping: true))
         precondition(closesOnLeave(isOpen: true, pointerEntered: true, keyboardPinned: false, keepOpenWhileTyping: true))
@@ -132,6 +146,10 @@ enum NotchGeometry {
         precondition(!isFullScreen(windows: [CGRect(x: 0, y: 39, width: 1512, height: 900)], screen: screen, topInset: 38, desktopVisible: false))
         precondition(!isFullScreen(windows: [CGRect(x: 0, y: 200, width: 1512, height: 782)], screen: screen, topInset: 38, desktopVisible: false))
         precondition(!isFullScreen(windows: [], screen: screen, topInset: 38, desktopVisible: false))
+        // No Finder desktop (desktop items off, or Finder quit): a zoomed window with an auto-hidden menu bar looks
+        // like full screen. Uncertain, so the notch stays available.
+        precondition(!isFullScreen(windows: [CGRect(x: 0, y: 39, width: 1512, height: 943)], screen: screen, topInset: 38,
+                                   desktopVisible: false, desktopSignalReliable: false))
         // A window on another display does not count.
         precondition(!isFullScreen(windows: [CGRect(x: 1512, y: 0, width: 1920, height: 1080)], screen: screen, topInset: 38, desktopVisible: false))
         // Display change: an unchanged display keeps its window (and an open notch); a moved, resized or new display
@@ -150,6 +168,18 @@ enum NotchGeometry {
         precondition(!hoverMayOpen(isOpen: false, fullScreenApp: false, hoverEnabled: true, suppressedUntilExit: true))
         precondition(hoverMayOpen(isOpen: false, fullScreenApp: false, hoverEnabled: true, suppressedUntilExit: false))
         precondition(!hoverMayOpen(isOpen: false, fullScreenApp: true, hoverEnabled: true, suppressedUntilExit: false))
+        // Full sequence: close by swipe or Esc with the pointer on the notch, move inside the zone (stays closed),
+        // leave, enter again (opens).
+        var gate = HoverGate()
+        gate.userClosed(pointerOnNotch: true)
+        precondition(!gate.mayOpen(isOpen: false, fullScreenApp: false, hoverEnabled: true), "moves inside after a swipe close")
+        precondition(!gate.mayOpen(isOpen: false, fullScreenApp: false, hoverEnabled: true), "still inside")
+        gate.pointerLeft()
+        precondition(gate.mayOpen(isOpen: false, fullScreenApp: false, hoverEnabled: true), "entered again")
+        // Esc with the pointer elsewhere does not hold hover back.
+        var away = HoverGate()
+        away.userClosed(pointerOnNotch: false)
+        precondition(away.mayOpen(isOpen: false, fullScreenApp: false, hoverEnabled: true))
     }
 }
 
@@ -164,9 +194,7 @@ final class NotchController {
     let panel: NotchPanel
     private var openWork: DispatchWorkItem?
     private var closeWork: DispatchWorkItem?
-    /// Set when the user closes the notch while the pointer is on it (swipe up, Esc): hover must not open it again
-    /// until the pointer has left.
-    private var suppressHoverUntilExit = false
+    private var gate = NotchGeometry.HoverGate()
 
     init(screen: NSScreen) {
         self.screen = screen
@@ -210,7 +238,7 @@ final class NotchController {
 
     /// Closes on the user's request while the pointer may still be on the notch.
     func closeByUser() {
-        suppressHoverUntilExit = model.hovering
+        gate.userClosed(pointerOnNotch: model.hovering)
         closeNow()
     }
 
@@ -253,9 +281,8 @@ final class NotchController {
         if inside {
             if model.isOpen { model.pointerEntered = true }
             closeWork?.cancel(); closeWork = nil
-            guard openWork == nil, NotchGeometry.hoverMayOpen(isOpen: model.isOpen, fullScreenApp: model.fullScreenApp,
-                                                               hoverEnabled: Settings.general.value.alwaysOpenNotchOnHover,
-                                                               suppressedUntilExit: suppressHoverUntilExit) else { return }
+            guard openWork == nil, gate.mayOpen(isOpen: model.isOpen, fullScreenApp: model.fullScreenApp,
+                                                hoverEnabled: Settings.general.value.alwaysOpenNotchOnHover) else { return }
             let work = DispatchWorkItem { [weak self] in
                 self?.openWork = nil
                 guard let self, self.model.hovering, !self.model.isOpen else { return }
@@ -264,7 +291,7 @@ final class NotchController {
             openWork = work
             DispatchQueue.main.asyncAfter(deadline: .now() + Settings.general.value.hoverOpenDelay, execute: work)
         } else {
-            suppressHoverUntilExit = false
+            gate.pointerLeft()
             openWork?.cancel(); openWork = nil
             let g = Settings.general.value
             guard closeWork == nil, NotchGeometry.closesOnLeave(isOpen: model.isOpen, pointerEntered: model.pointerEntered,
@@ -387,13 +414,24 @@ final class NotchManager {
             let cg = CGRect(x: f.minX, y: top - f.maxY, width: f.width, height: f.height)
             let inset = max(c.screen.safeAreaInsets.top, NSStatusBar.system.thickness)
             let full = NotchGeometry.isFullScreen(windows: windows, screen: cg, topInset: inset,
-                                                  desktopVisible: desktops.contains { $0.intersects(cg) })
+                                                  desktopVisible: desktops.contains { $0.intersects(cg) },
+                                                  desktopSignalReliable: Self.finderDrawsDesktop())
             if c.model.fullScreenApp != full {
                 withAnimation(Motion.snappy) { c.model.fullScreenApp = full }
                 // One line per change (not per check), so a dev run can show what the detector decided.
                 if AppPaths.sandbox != nil { FileHandle.standardError.write(Data("fullscreen display \(c.model.screenID): \(full)\n".utf8)) }
             }
         }
+    }
+
+    /// Finder draws the desktop window the full-screen rule relies on: it runs and desktop items are not turned off
+    /// (com.apple.finder CreateDesktop, read only).
+    static func finderDrawsDesktop() -> Bool {
+        guard !NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").isEmpty else { return false }
+        let v = CFPreferencesCopyAppValue("CreateDesktop" as CFString, "com.apple.finder" as CFString)
+        if let b = v as? Bool { return b }
+        if let s = v as? String { return !["0", "false", "no"].contains(s.lowercased()) }
+        return true
     }
 
     /// Controller under the pointer, else the one on the menu-bar display.

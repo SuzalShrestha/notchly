@@ -97,6 +97,18 @@ enum MoveOffer: Equatable {
     case openInstalled(installed: String)
     /// Applications has a different app named Notchly.app: do not touch it; the user moves this copy by hand.
     case blockedByOtherApp
+    /// Both /Applications and ~/Applications have Notchly.app: do not guess which one to use; tell the user.
+    case inBothFolders
+
+    /// Which Applications folder to use: the one that already has Notchly.app, /Applications when neither has one,
+    /// and nil when both have one.
+    static func folder(systemHasCopy: Bool, userHasCopy: Bool, system: URL, user: URL) -> URL? {
+        switch (systemHasCopy, userHasCopy) {
+        case (true, true): nil
+        case (false, true): user
+        default: system
+        }
+    }
 
     static func decide(thisVersion: String, installed: (bundleID: String?, version: String)?) -> MoveOffer {
         guard let installed else { return .move }
@@ -125,8 +137,12 @@ enum BundleInstaller {
     /// else move it to the Trash (through `trash`, so it stays recoverable). 4. Move the copy into place; if that fails,
     /// put the old bundle back. Any failure removes the temporary copy and leaves the folder as it was.
     @discardableResult
+    /// `clearQuarantine`: copyItem keeps com.apple.quarantine, so a quarantined copy would be translocated again and
+    /// ask to move again. With the user's consent (the caller only installs after it), the attribute is removed from
+    /// the new copy only, after its bundle ID and signature have been checked. No other file is touched.
     static func install(_ source: URL, into folder: URL, name: String = "Notchly.app", expectedID: String, replace: Bool,
-                        verify: (URL) -> Bool, trash: (URL) throws -> URL, fm: FileManager = .default) throws -> URL {
+                        clearQuarantine: Bool = false, verify: (URL) -> Bool, trash: (URL) throws -> URL,
+                        fm: FileManager = .default) throws -> URL {
         let src = source.resolvingSymlinksInPath()
         let target = folder.appendingPathComponent(name)
         let temp = folder.appendingPathComponent(".\(name).notchly-\(UUID().uuidString)")
@@ -138,6 +154,7 @@ enum BundleInstaller {
         func fail(_ m: String) -> Failure { try? fm.removeItem(at: temp); return Failure(message: m) }
         guard bundleID(at: temp) == expectedID else { throw fail("The copy has a different bundle ID") }
         guard verify(temp) else { throw fail("The copy's code signature is not valid") }
+        if clearQuarantine { removeQuarantine(under: temp, fm: fm) }
         var trashed: URL?
         if fm.fileExists(atPath: target.path) {
             guard replace else { throw fail("\(target.path) exists") }
@@ -150,6 +167,16 @@ enum BundleInstaller {
         }
         return target
     }
+
+    /// Removes com.apple.quarantine from `root` and everything inside it (never follows links out of it).
+    static func removeQuarantine(under root: URL, fm: FileManager = .default) {
+        let name = "com.apple.quarantine"
+        removexattr(root.path, name, XATTR_NOFOLLOW)
+        guard let e = fm.enumerator(at: root, includingPropertiesForKeys: nil) else { return }
+        for case let u as URL in e { removexattr(u.path, name, XATTR_NOFOLLOW) }
+    }
+
+    static func hasQuarantine(_ url: URL) -> Bool { getxattr(url.path, "com.apple.quarantine", nil, 0, 0, XATTR_NOFOLLOW) >= 0 }
 
     static func bundleID(at app: URL) -> String? {
         let plist = app.appendingPathComponent("Contents/Info.plist")

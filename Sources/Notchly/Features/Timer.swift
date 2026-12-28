@@ -9,6 +9,14 @@ struct PomodoroSettings: Codable, Equatable {
     var rainDuringBreaks = true
 }
 
+extension PomodoroSettings {
+    static func defaultFor(existingInstall: Bool) -> PomodoroSettings {
+        var p = PomodoroSettings()
+        if existingInstall { p.focusMinutes = 10 }
+        return p
+    }
+}
+
 struct TimerWidgetSettings: Codable, Equatable {
     var showSeconds = true
     var playSound = true
@@ -44,7 +52,9 @@ struct TimerEntry: Codable, Identifiable, Equatable {
 final class TimerStore {
     static let shared = TimerStore()
     static let settings = Setting("timerWidgetSettings", default: TimerWidgetSettings())
-    static let pomodoro = Setting("pomodoroSettings", default: PomodoroSettings())
+    /// New installs start at 25 minutes. An install from before this change (it has seen the welcome tour) that never
+    /// saved Pomodoro settings keeps the 10 minutes it had.
+    static let pomodoro = Setting("pomodoroSettings", default: PomodoroSettings.defaultFor(existingInstall: AppPaths.defaults.bool(forKey: "didShowWelcome")))
     static let sounds = ["Glass", "Ping", "Hero", "Submarine", "Tink", "Purr", "Pop", "Funk", "Blow", "Bottle", "Frog", "Morse", "Sosumi", "Basso"]
 
     private(set) var entries = (DataFile.load("timers.json", as: [TimerEntry].self) ?? [])
@@ -132,6 +142,7 @@ final class TimerStore {
         precondition(TimerEntry.clock(90) == "01:30" && TimerEntry.clock(59.2) == "01:00" && TimerEntry.clock(0) == "00:00")
         precondition(TimerEntry.clock(25 * 60) == "25:00" && TimerEntry.clock(7200) == "120:00")
         precondition(PomodoroSettings().focusMinutes == 25 && PomodoroSettings().breakMinutes == 5)
+        precondition(PomodoroSettings.defaultFor(existingInstall: true).focusMinutes == 10 && PomodoroSettings.defaultFor(existingInstall: false).focusMinutes == 25)
     }
 }
 

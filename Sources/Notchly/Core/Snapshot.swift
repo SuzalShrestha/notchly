@@ -44,7 +44,7 @@ enum Snapshot {
 
         let closed = NotchModel(screenID: 0, notchSize: notch, hasPhysicalNotch: true)
         render("closed", closed)
-        let pill = NotchModel(screenID: 0, notchSize: CGSize(width: 184, height: 24), hasPhysicalNotch: false)
+        let pill = NotchModel(screenID: 0, notchSize: CGSize(width: 200, height: 24), hasPhysicalNotch: false)
         render("closed-notchless", pill)
 
         LiveActivityCenter.shared.show(LiveActivity(
