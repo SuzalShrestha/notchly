@@ -149,6 +149,7 @@ final class AIUsageStore {
         guard timer == nil else { return }
         refresh()
         timer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { _ in MainActor.assumeIsolated { AIUsageStore.shared.refresh() } }
+        timer?.tolerance = 30
     }
 
     func refresh() {

@@ -944,8 +944,11 @@ enum AgentsFeature {
             DispatchQueue.main.async { MainActor.assumeIsolated { AgentStore.shared.receive(data) } }
         }
         MascotRoamer.shared.start()
+        // Tolerance lets the kernel coalesce these wake-ups with others.
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in MainActor.assumeIsolated { AgentStore.shared.checkInterrupts() } }
+            .tolerance = 0.5
         Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in MainActor.assumeIsolated { AgentStore.shared.expireStale() } }
+            .tolerance = 10
     }
 
     static func selfTest() {

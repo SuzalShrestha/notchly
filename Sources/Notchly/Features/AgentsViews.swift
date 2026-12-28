@@ -327,9 +327,14 @@ private struct Spinner: View {
     var tint: Color = Theme.claude
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: Motion.reduceMotion)) { ctx in
-            Circle().trim(from: 0, to: 0.72)
-                .stroke(tint, style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-                .rotationEffect(.degrees(ctx.date.timeIntervalSinceReferenceDate * 400))
+            let turn = ctx.date.timeIntervalSinceReferenceDate * 400
+            Canvas { g, size in
+                let r = (min(size.width, size.height) - 1.8) / 2
+                let c = CGPoint(x: size.width / 2, y: size.height / 2)
+                var p = Path()
+                p.addArc(center: c, radius: r, startAngle: .degrees(turn - 90), endAngle: .degrees(turn - 90 + 0.72 * 360), clockwise: false)
+                g.stroke(p, with: .color(tint), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+            }
         }
         .frame(width: 12, height: 12)
     }

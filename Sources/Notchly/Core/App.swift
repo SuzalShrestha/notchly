@@ -16,7 +16,7 @@ struct NotchlyMain {
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     static private(set) weak var shared: AppDelegate?
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
@@ -118,6 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             w.titlebarAppearsTransparent = true
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: SettingsRootView())
+            w.delegate = self
             w.center()
             settingsWindow = w
         }
@@ -136,11 +137,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             w.backgroundColor = .black
             w.title = "Welcome to Notchly"
             w.contentView = NSHostingView(rootView: OnboardingView { [weak self] openNotch in self?.finishOnboarding(openNotch: openNotch) })
+            w.delegate = self
             w.center()
             onboardingWindow = w
         }
         NSApp.activate(ignoringOtherApps: true)
         onboardingWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    /// A window that is closed but still allocated keeps animating: its SwiftUI timelines (the mascots and
+    /// the onboarding illustrations) go on drawing at 30 fps where nobody can see them, which measured about
+    /// 20% of a core for as long as the app ran. Let each window go on close and build a fresh one next time.
+    func windowWillClose(_ notification: Notification) {
+        guard let w = notification.object as? NSWindow else { return }
+        // After the notification: we hold the only strong reference, so releasing it here would free the
+        // window while AppKit is still closing it.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if w === self.settingsWindow { self.settingsWindow = nil }
+            if w === self.onboardingWindow { self.onboardingWindow = nil }
+        }
     }
 
     private func finishOnboarding(openNotch: Bool) {

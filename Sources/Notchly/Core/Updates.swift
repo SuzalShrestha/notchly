@@ -90,6 +90,7 @@ enum Updates {
         guard AppPaths.sandbox == nil else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { background() }
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { _ in MainActor.assumeIsolated { background() } }
+        timer?.tolerance = 300
     }
 
     private static func background() {

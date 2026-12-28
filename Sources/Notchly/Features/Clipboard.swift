@@ -183,6 +183,7 @@ final class ClipboardStore {
     func start() {
         prune()
         let t = Timer(timeInterval: 0.5, repeats: true) { _ in MainActor.assumeIsolated { ClipboardStore.shared.poll() } }
+        t.tolerance = 0.15
         RunLoop.main.add(t, forMode: .common)
         timer = t
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in

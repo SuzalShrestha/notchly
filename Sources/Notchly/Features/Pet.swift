@@ -547,25 +547,35 @@ struct PetPainter {
 
     /// Cells, arms, legs and face of a sprite at `x0, y0` (top-left) with cells `cell` wide.
     private func drawBody(_ c: inout GraphicsContext, x0: Double, y0: Double, cell: Double, pose p: Pose, face: Bool) {
-        func px(_ x: Int, _ y: Int, _ color: Color) {
-            // A hair of overlap hides seams between cells.
-            c.fill(Path(CGRect(x: x0 + Double(x) * cell, y: y0 + Double(y) * cell, width: cell + 0.4, height: cell + 0.4)), with: .color(color))
+        // A hair of overlap hides seams between cells.
+        func box(_ x: Int, _ y: Int, _ width: Int = 1) -> CGRect {
+            CGRect(x: x0 + Double(x) * cell, y: y0 + Double(y) * cell, width: Double(width) * cell + 0.4, height: cell + 0.4)
         }
+        func px(_ x: Int, _ y: Int, _ color: Color) { c.fill(Path(box(x, y)), with: .color(color)) }
         let col = sprite.colors
 
-        // Body: a vertical gradient from top to bottom colour, row by row.
+        // Body: a vertical gradient from top to bottom colour, row by row. Neighbouring cells of one colour fill
+        // as one rect (a few fills per row instead of one per cell); runs keep left-to-right order for the overlap.
         let n = max(sprite.rows.count - 1, 1)
         for (y, row) in sprite.rows.enumerated() {
             let fill = mix(col.top, col.bottom, Double(y) / Double(n))
-            for (x, ch) in row.enumerated() {
+            let cells = Array(row)
+            var x = 0
+            while x < cells.count {
+                let ch = cells[x]
+                var run = 1
+                while x + run < cells.count, cells[x + run] == ch { run += 1 }
+                let color: Color?
                 switch ch {
-                case "#": px(x, y, fill)
-                case "d": px(x, y, col.shade)
-                case "s": px(x, y, col.screen)
-                case "w": px(x, y, col.accent)
-                case "a": px(x, y, mood == .sleeping ? col.shade : mood.tint)
-                default: break
+                case "#": color = fill
+                case "d": color = col.shade
+                case "s": color = col.screen
+                case "w": color = col.accent
+                case "a": color = mood == .sleeping ? col.shade : mood.tint
+                default: color = nil
                 }
+                if let color { c.fill(Path(box(x, y, run)), with: .color(color)) }
+                x += run
             }
         }
 
@@ -1016,6 +1026,8 @@ final class MascotWalker {
     private var anim: Timer?
     private var atNotch = false
     private var nextWander = Date()
+    /// The window list is the expensive part of a tick: look whether the mascot still stands on something every 2 s.
+    private var nextSupportCheck = Date()
 
     init(harness: Harness, slot: Int) {
         self.harness = harness
@@ -1119,7 +1131,10 @@ final class MascotWalker {
         }
         if atNotch { atNotch = false; moves.removeAll(); go(randomSpot()); return }
         guard moves.isEmpty else { return }
-        if !supported(pos) { go(randomSpot()); return }
+        if now >= nextSupportCheck {
+            nextSupportCheck = now.addingTimeInterval(2)
+            if !supported(pos) { go(randomSpot()); return }
+        }
         // Quiet agents rest; busy ones wander now and then.
         switch mood { case .sleeping, .idle, .alert: return; default: break }
         if now >= nextWander, !Motion.reduceMotion {

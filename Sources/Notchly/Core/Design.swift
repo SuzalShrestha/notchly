@@ -67,18 +67,26 @@ enum Radius {
 // Springs measured from NotchNook's NotchView.openAnimation / closeAnimation.
 enum Motion {
     static func open(speed: Double = 1) -> Animation {
-        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { return .easeInOut(duration: 0.2) }
+        if reduceMotion { return .easeInOut(duration: 0.2) }
         return .spring(response: 0.48, dampingFraction: 0.88).speed(speed)
     }
     static func close(speed: Double = 1) -> Animation {
-        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { return .easeInOut(duration: 0.2) }
+        if reduceMotion { return .easeInOut(duration: 0.2) }
         return .spring(response: 0.4, dampingFraction: 0.95).speed(speed)
     }
     static let snappy = Animation.spring(response: 0.3, dampingFraction: 0.85)
     static let gentle = Animation.spring(response: 0.5, dampingFraction: 0.9)
     static let bouncy = Animation.spring(response: 0.42, dampingFraction: 0.68)
 
-    static var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    /// Every animation frame of every TimelineView reads this, so the system value is read once and
+    /// kept up to date by the workspace notification instead of being queried per frame.
+    nonisolated(unsafe) private static var cachedReduceMotion: Bool = {
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main
+        ) { _ in Motion.cachedReduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+        return NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }()
+    static var reduceMotion: Bool { cachedReduceMotion }
 
     /// `animation`, or a short fade when the user asked for less motion.
     static func respecting(_ animation: Animation) -> Animation {

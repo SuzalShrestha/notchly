@@ -21,6 +21,7 @@ final class PulseSampler {
         guard timer == nil else { return }
         sample()
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in MainActor.assumeIsolated { PulseSampler.shared.sample() } }
+        timer?.tolerance = 0.3
     }
 
     func detach() {

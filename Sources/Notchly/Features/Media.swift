@@ -142,9 +142,10 @@ final class MediaService {
         var tick = 0
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
             MainActor.assumeIsolated {
-                // Every second while playing (elapsed is extrapolated anyway), every 3 s otherwise.
+                // An AppleScript round trip is expensive and the elapsed time is extrapolated between
+                // polls, so poll every 2 s while playing and every 6 s otherwise.
                 tick += 1
-                if MediaService.shared.track?.isPlaying == true || tick % 3 == 0 { MediaService.shared.poll() }
+                if MediaService.shared.track?.isPlaying == true ? tick % 2 == 0 : tick % 6 == 0 { MediaService.shared.poll() }
             }
         }
         timer?.tolerance = 0.3
@@ -612,13 +613,15 @@ private struct AudioBars: View {
             // Paused while the track is paused: no 20 fps redraws for bars that should be still.
             TimelineView(.animation(minimumInterval: 1.0 / 20, paused: MediaService.shared.track?.isPlaying != true || Motion.reduceMotion)) { ctx in
                 let t = ctx.date.timeIntervalSinceReferenceDate
-                HStack(spacing: 2) {
-                    ForEach(0..<4, id: \.self) { i in
+                Canvas { g, size in
+                    for i in 0..<4 {
                         let a = sin(t * Self.speeds[i] + Double(i) * 1.7), b = sin(t * Self.speeds[3 - i] * 0.53)
-                        Capsule().fill(tint).frame(width: 3, height: 4 + 12 * (a * 0.6 + b * 0.4 + 1) / 2)
+                        let h = 4 + 12 * (a * 0.6 + b * 0.4 + 1) / 2
+                        let r = CGRect(x: Double(i) * 5, y: (size.height - h) / 2, width: 3, height: h)
+                        g.fill(Path(roundedRect: r, cornerRadius: 1.5), with: .color(tint))
                     }
                 }
-                .frame(height: 16)
+                .frame(width: 18, height: 16)
             }
         } else {
             Image(systemName: "waveform").font(.system(size: 13, weight: .bold)).foregroundStyle(tint)
