@@ -42,6 +42,22 @@ struct NotchLayoutKey: Equatable {
     let handleWidth: Double
     let showInScreenshots: Bool
 
+    init(displayID: CGDirectDisplayID, frame: CGRect, notch: CGSize?, widthFineTune: Double = 0, heightFineTune: Double = 0,
+         handleWidth: Double = 200, showInScreenshots: Bool = false) {
+        self.displayID = displayID; self.frame = frame; self.notch = notch; self.widthFineTune = widthFineTune
+        self.heightFineTune = heightFineTune; self.handleWidth = handleWidth; self.showInScreenshots = showInScreenshots
+    }
+
+    /// For each wanted layout, the index of an existing window to keep (nil: build a new one). Each old window is
+    /// used at most once.
+    static func match(old: [NotchLayoutKey], wanted: [NotchLayoutKey]) -> [Int?] {
+        var free = Array(old.indices)
+        return wanted.map { k in
+            guard let pos = free.firstIndex(where: { old[$0] == k }) else { return nil }
+            return free.remove(at: pos)
+        }
+    }
+
     @MainActor init(_ screen: NSScreen) {
         let g = Settings.general.value
         displayID = screen.displayID
@@ -118,6 +134,18 @@ enum NotchGeometry {
         precondition(!isFullScreen(windows: [], screen: screen, topInset: 38, desktopVisible: false))
         // A window on another display does not count.
         precondition(!isFullScreen(windows: [CGRect(x: 1512, y: 0, width: 1920, height: 1080)], screen: screen, topInset: 38, desktopVisible: false))
+        // Display change: an unchanged display keeps its window (and an open notch); a moved, resized or new display
+        // gets a new one; a removed display's window goes; two identical layouts never share one window.
+        let a = NotchLayoutKey(displayID: 1, frame: CGRect(x: 0, y: 0, width: 1512, height: 982), notch: CGSize(width: 185, height: 32))
+        let b = NotchLayoutKey(displayID: 3, frame: CGRect(x: 0, y: 982, width: 1920, height: 1080), notch: nil)
+        let bMoved = NotchLayoutKey(displayID: 3, frame: CGRect(x: 1512, y: 0, width: 1920, height: 1080), notch: nil)
+        precondition(NotchLayoutKey.match(old: [a, b], wanted: [a]) == [0])
+        precondition(NotchLayoutKey.match(old: [a], wanted: [a, b]) == [0, nil])
+        precondition(NotchLayoutKey.match(old: [a, b], wanted: [a, bMoved]) == [0, nil])
+        precondition(NotchLayoutKey.match(old: [b, a], wanted: [a, b]) == [1, 0])
+        precondition(NotchLayoutKey.match(old: [a], wanted: [a, a]) == [0, nil])
+        let tuned = NotchLayoutKey(displayID: 1, frame: a.frame, notch: a.notch, widthFineTune: 4)
+        precondition(NotchLayoutKey.match(old: [a], wanted: [tuned]) == [nil])
         // Swipe or Esc close: hover does not reopen until the pointer has left the notch.
         precondition(!hoverMayOpen(isOpen: false, fullScreenApp: false, hoverEnabled: true, suppressedUntilExit: true))
         precondition(hoverMayOpen(isOpen: false, fullScreenApp: false, hoverEnabled: true, suppressedUntilExit: false))
@@ -321,17 +349,14 @@ final class NotchManager {
     /// Matches notch windows to the displays. A display whose layout did not change keeps its window, so a
     /// display change elsewhere (or a wake) does not close an open notch or lose text being typed in it.
     func rebuild() {
-        var old = controllers
-        controllers = wantedScreens().map { screen in
-            let key = NotchLayoutKey(screen)
-            if let i = old.firstIndex(where: { $0.key == key }) {
-                let kept = old.remove(at: i)
-                kept.adopt(screen)
-                return kept
-            }
-            return NotchController(screen: screen)
+        let old = controllers, screens = wantedScreens()
+        let reuse = NotchLayoutKey.match(old: old.map(\.key), wanted: screens.map(NotchLayoutKey.init))
+        controllers = zip(screens, reuse).map { screen, i in
+            guard let i else { return NotchController(screen: screen) }
+            old[i].adopt(screen)
+            return old[i]
         }
-        old.forEach { $0.tearDown() }
+        for (i, c) in old.enumerated() where !reuse.contains(i) { c.tearDown() }
         refreshFullScreen()
     }
 
