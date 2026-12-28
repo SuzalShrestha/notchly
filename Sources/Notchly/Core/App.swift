@@ -110,6 +110,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func openWebsite() { NSWorkspace.shared.open(AppInfo.website) }
     @objc private func reportIssue() { NSWorkspace.shared.open(AppInfo.newIssue) }
 
+    func openSettings(_ section: SettingsSection) {
+        SettingsRouter.shared.section = section
+        showSettings()
+    }
+
     @objc func showSettings() {
         if settingsWindow == nil {
             let w = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 820, height: 600),

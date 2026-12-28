@@ -55,12 +55,18 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     }
 }
 
-struct SettingsRootView: View {
-    @State private var section: SettingsSection = .general
+/// The Settings pane on show; other parts of the app (a widget's menu, the agents tab) can open a given pane.
+@MainActor @Observable
+final class SettingsRouter {
+    static let shared = SettingsRouter()
+    var section: SettingsSection = .general
+}
 
+struct SettingsRootView: View {
     var body: some View {
+        @Bindable var router = SettingsRouter.shared
         NavigationSplitView {
-            List(SettingsSection.allCases, selection: $section) { s in
+            List(SettingsSection.allCases, selection: $router.section) { s in
                 Label {
                     Text(s.title)
                 } icon: {
@@ -80,7 +86,7 @@ struct SettingsRootView: View {
     }
 
     @ViewBuilder private var pane: some View {
-        switch section {
+        switch SettingsRouter.shared.section {
         case .general: GeneralPane()
         case .nook: NookPane()
         case .music: MusicPane()

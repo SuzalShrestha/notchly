@@ -7,7 +7,7 @@ enum Theme {
     static let chip = Color.white.opacity(0.10)     // capsule chips and round buttons
     static let chipHover = Color.white.opacity(0.16)
     static let secondaryText = Color.white.opacity(0.55)
-    static let tertiaryText = Color.white.opacity(0.32)
+    static let tertiaryText = Color.white.opacity(0.48)    // 4.9:1 on black (WCAG AA for small text)
     static let accent = Color(nsColor: .systemOrange) // timer / to-dos
     static let blue = Color(nsColor: .systemBlue)     // calendar / notes
     static let green = Color(nsColor: .systemGreen)   // AI usage ring, battery
@@ -35,6 +35,16 @@ enum Theme {
     static let claude = Color(hex: 0xD97757)
     static let claudeLight = Color(hex: 0xEE9C7C)
     static let claudeDeep = Color(hex: 0xB65A3B)
+
+    /// Text opacities of white on the black panel and on cards; the self-test holds them to WCAG AA (4.5:1).
+    static let textOpacities: [Double] = [0.55, 0.48]
+
+    /// WCAG contrast of white at `alpha` over a grey background of sRGB value `background` (0…1).
+    static func contrast(whiteAlpha alpha: Double, on background: Double) -> Double {
+        func lin(_ c: Double) -> Double { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+        let fg = lin(alpha + (1 - alpha) * background), bg = lin(background)
+        return (max(fg, bg) + 0.05) / (min(fg, bg) + 0.05)
+    }
 
     static func title(_ size: CGFloat = 15) -> Font { .system(size: size, weight: .semibold) }
     static let body = Font.system(size: 13, weight: .medium)
@@ -178,18 +188,48 @@ struct RoundButton: View {
     var size: CGFloat = 32
     var tint: Color = .white
     var fill: Color = Theme.chip
+    /// VoiceOver name; without one, a name is made from the symbol.
+    var label: String? = nil
+    /// Destructive: the first click arms the button (red) and only a second click within 3 s runs the action.
+    var confirm = false
     let action: () -> Void
+    @State private var armed = false
+
+    static func spokenName(_ symbol: String) -> String {
+        switch symbol {
+        case "play.fill": "Play"
+        case "pause.fill": "Pause"
+        case "backward.fill": "Previous"
+        case "forward.fill": "Next"
+        case "stop.fill": "Stop"
+        case "gearshape.fill": "Settings"
+        case "trash": "Delete"
+        case "pencil": "Edit"
+        case "plus": "Add"
+        case "minus": "Remove"
+        case "xmark": "Close"
+        default: symbol.split(separator: ".").first.map { $0.capitalized } ?? symbol
+        }
+    }
     @State private var hovering = false
     var body: some View {
-        Button(action: action) {
-            Image(systemName: symbol)
+        let name = label ?? Self.spokenName(symbol)
+        Button {
+            guard confirm, !armed else { armed = false; action(); return }
+            withAnimation(Motion.snappy) { armed = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { withAnimation(Motion.snappy) { armed = false } }
+        } label: {
+            Image(systemName: armed ? "exclamationmark" : symbol)
                 .font(.system(size: size * 0.42, weight: .semibold))
-                .foregroundStyle(tint)
+                .foregroundStyle(armed ? .white : tint)
                 .frame(width: size, height: size)
-                .background(hovering ? Theme.chipHover : fill, in: Circle())
+                .background(armed ? Theme.danger : (hovering ? Theme.chipHover : fill), in: Circle())
+                .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(PressableStyle())
         .onHover { hovering = $0 }
+        .accessibilityLabel(armed ? "\(name): press again to confirm" : name)
+        .help(armed ? "Click again to confirm" : name)
     }
 }
 
@@ -268,18 +308,29 @@ struct GhostButtonStyle: ButtonStyle {
     }
 }
 
-/// Empty-state placeholder inside the notch.
-struct EmptyState: View {
+/// Empty-state placeholder inside the notch: icon in a soft disc, title, hint, and an optional next step.
+struct EmptyState<Action: View>: View {
     let symbol: String
     let title: String
     var subtitle: String? = nil
+    @ViewBuilder var action: Action
     var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: symbol).font(.system(size: 22, weight: .semibold)).foregroundStyle(Theme.tertiaryText)
-            Text(title).font(Theme.title(13)).foregroundStyle(Theme.secondaryText)
-            if let subtitle { Text(subtitle).font(Theme.caption).foregroundStyle(Theme.tertiaryText).multilineTextAlignment(.center) }
+        VStack(spacing: Space.s) {
+            Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.secondaryText)
+                .frame(width: 38, height: 38).background(Theme.chip, in: Circle())
+                .accessibilityHidden(true)
+            Text(title).font(Theme.title(13)).foregroundStyle(.white.opacity(0.85))
+            if let subtitle { Text(subtitle).font(Theme.caption).foregroundStyle(Theme.secondaryText).multilineTextAlignment(.center) }
+            action.padding(.top, Space.xs)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+extension EmptyState where Action == EmptyView {
+    init(symbol: String, title: String, subtitle: String? = nil) {
+        self.init(symbol: symbol, title: title, subtitle: subtitle) { EmptyView() }
     }
 }
 

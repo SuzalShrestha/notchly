@@ -230,7 +230,7 @@ struct CalendarTabView: View {
                         HStack {
                             Text(day.formatted(.dateTime.month(.wide).year())).font(Theme.title(15))
                             Spacer()
-                            RoundButton(symbol: composing ? "xmark" : "plus", size: 26) { withAnimation(Motion.snappy) { composing.toggle() } }
+                            RoundButton(symbol: composing ? "xmark" : "plus", size: 26, label: composing ? "Cancel new event" : "New event") { withAnimation(Motion.snappy) { composing.toggle() } }
                         }
                         DayStrip(selection: $day)
                         Spacer(minLength: 0)
@@ -437,7 +437,13 @@ struct CalendarWidget: View {
                     Text(now.formatted(.dateTime.weekday(.wide))).font(Theme.title(13)).foregroundStyle(Theme.secondaryText)
                 }
                 if !svc.authorized {
-                    Text("No calendar access").font(Theme.caption).foregroundStyle(Theme.tertiaryText)
+                    Text("See your next events here.").font(Theme.caption).foregroundStyle(Theme.tertiaryText)
+                    Button {
+                        if svc.status == .notDetermined { Task { await svc.requestAccess() } }
+                        else { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")!) }
+                    } label: { Chip(title: svc.status == .notDetermined ? "Allow Calendar" : "Open Settings", symbol: "calendar", fill: Theme.blue) }
+                    .buttonStyle(PressableStyle())
+                    .accessibilityHint("Lets Notchly show your calendar events")
                 } else if upcoming.isEmpty {
                     Text("No more events today or tomorrow").font(Theme.caption).foregroundStyle(Theme.tertiaryText)
                 } else {

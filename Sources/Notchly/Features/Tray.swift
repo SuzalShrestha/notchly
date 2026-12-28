@@ -188,9 +188,9 @@ struct TrayView: View {
                         HStack(spacing: 6) { ForEach(store.files) { TrayTile(file: $0) } }
                     }
                     VStack(spacing: 8) {
-                        RoundButton(symbol: "dot.radiowaves.left.and.right") { TrayStore.airDrop(store.files.map(\.url)) }
+                        RoundButton(symbol: "dot.radiowaves.left.and.right", label: "AirDrop all") { TrayStore.airDrop(store.files.map(\.url)) }
                             .help("AirDrop all")
-                        RoundButton(symbol: "trash") { withAnimation(Motion.snappy) { store.clear() } }
+                        RoundButton(symbol: "trash", label: "Clear tray", confirm: true) { withAnimation(Motion.snappy) { store.clear() } }
                             .help("Clear tray")
                     }
                 }

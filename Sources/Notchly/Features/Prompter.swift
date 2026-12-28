@@ -175,11 +175,11 @@ struct PrompterView: View {
                 .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 RoundButton(symbol: "pencil", size: 26) { if let id = vm.current?.id { PrompterEditor.open(id) } }
                 Spacer()
-                RoundButton(symbol: "minus", size: 26) { vm.adjustSpeed(-10) }
+                RoundButton(symbol: "minus", size: 26, label: "Slower") { vm.adjustSpeed(-10) }
                 Text("\(Int(s.value.scrollSpeed))").font(Theme.caption.weight(.semibold)).monospacedDigit().frame(minWidth: 26)
                     .help("Scroll speed (⇧← / ⇧→)")
-                RoundButton(symbol: "plus", size: 26) { vm.adjustSpeed(10) }
-                RoundButton(symbol: "arrow.counterclockwise", size: 26) { vm.restart() }
+                RoundButton(symbol: "plus", size: 26, label: "Faster") { vm.adjustSpeed(10) }
+                RoundButton(symbol: "arrow.counterclockwise", size: 26, label: "Start again") { vm.restart() }
                 RoundButton(symbol: vm.isActive ? "pause.fill" : "play.fill", size: 30, tint: .black, fill: .white) { vm.toggle() }
             }
 

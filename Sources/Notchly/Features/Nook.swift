@@ -18,6 +18,11 @@ enum Features {
         let sandbox = AppPaths.sandbox?.path ?? "/nonexistent"
         precondition(DataFile.folder.path.hasPrefix(sandbox) && AppPaths.home.path == sandbox && AppPaths.defaults != .standard)
         NotchGeometry.selfTest()
+        precondition(NookFeature.moved([.media, .calendar, .timer], .calendar, by: 1) == [.media, .timer, .calendar])
+        precondition(NookFeature.moved([.media, .calendar], .media, by: -1) == [.media, .calendar])
+        // Secondary and tertiary text stay readable on the panel (black) and on cards (white 0.11).
+        for a in Theme.textOpacities { precondition(Theme.contrast(whiteAlpha: a, on: 0) >= 4.5 && Theme.contrast(whiteAlpha: a, on: 0.11) >= 4.5) }
+        precondition(Theme.contrast(whiteAlpha: 0.32, on: 0) < 4.5)   // the old tertiary value failed AA
         MediaFeature.selfTest()
         TrayFeature.selfTest()
         ClipboardFeature.selfTest()
@@ -99,6 +104,18 @@ struct NookSettings: Codable, Equatable {
 @MainActor
 enum NookFeature {
     static let settings = Setting("nookSettings", default: NookSettings())
+
+    /// Moves a widget one place left (-1) or right (+1) in the Nook row.
+    static func move(_ w: NookWidget, by step: Int) {
+        withAnimation(Motion.snappy) { settings.value.enabledWidgets = moved(settings.value.enabledWidgets, w, by: step) }
+    }
+
+    static func moved(_ list: [NookWidget], _ w: NookWidget, by step: Int) -> [NookWidget] {
+        guard let i = list.firstIndex(of: w), list.indices.contains(i + step) else { return list }
+        var out = list
+        out.swapAt(i, i + step)
+        return out
+    }
 }
 
 struct NookView: View {
@@ -115,6 +132,7 @@ struct NookView: View {
                 let row = HStack(spacing: gap) {
                     ForEach(widgets) { w in
                         NookWidgetView(widget: w).frame(width: w.units * unit, height: geo.size.height)
+                            .contextMenu { NookWidgetMenu(widget: w) }
                     }
                 }
                 if unit > fitUnit {
@@ -124,6 +142,22 @@ struct NookView: View {
                 }
             }
         }
+    }
+}
+
+/// Right-click on a widget: arrange the Nook in place.
+private struct NookWidgetMenu: View {
+    let widget: NookWidget
+    var body: some View {
+        let s = NookFeature.settings
+        let list = s.value.enabledWidgets
+        let i = list.firstIndex(of: widget) ?? 0
+        Button("Move Left") { NookFeature.move(widget, by: -1) }.disabled(i == 0)
+        Button("Move Right") { NookFeature.move(widget, by: 1) }.disabled(i == list.count - 1)
+        Divider()
+        Button("Remove \(widget.title)") { withAnimation(Motion.snappy) { s.value.enabledWidgets.removeAll { $0 == widget } } }
+        Divider()
+        Button("Add Widgets…") { AppDelegate.shared?.openSettings(.nook) }
     }
 }
 

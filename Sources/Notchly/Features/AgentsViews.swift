@@ -234,7 +234,7 @@ private struct SessionDetailCard: View {
             Spacer(minLength: Space.s)
             AgentElapsed(session: session).font(Theme.caption).foregroundStyle(Theme.tertiaryText)
             PhaseBadge(phase: session.phase)
-            RoundButton(symbol: "terminal.fill", size: 22) { TerminalFocus.activate() }
+            RoundButton(symbol: "terminal.fill", size: 22, label: "Go to terminal") { TerminalFocus.activate() }
                 .help("Go to terminal")
                 .accessibilityLabel("Go to terminal")
         }

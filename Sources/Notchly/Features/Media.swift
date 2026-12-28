@@ -501,7 +501,16 @@ struct MusicView: View {
                 if s.showLyrics { LyricsColumn().frame(width: 170) }
             }
         } else {
-            EmptyState(symbol: "music.note", title: "Nothing playing", subtitle: "Play something in Music or Spotify.")
+            EmptyState(symbol: "music.note", title: "Nothing playing", subtitle: "Play something in Music or Spotify.") {
+                HStack(spacing: Space.m) {
+                    ForEach([MediaSource.appleMusic, .spotify], id: \.self) { source in
+                        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: source.bundleID) {
+                            Button("Open \(source.appName)") { NSWorkspace.shared.openApplication(at: url, configuration: .init()) }
+                                .buttonStyle(GhostButtonStyle(compact: true))
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -734,6 +743,33 @@ final class VolumeService {
         Self.set(deviceID, kAudioDevicePropertyMute, UInt32(m ? 1 : 0))
     }
 
+    struct Output: Identifiable, Hashable { let id: AudioObjectID; let name: String }
+
+    /// Devices that can play sound, for the output picker. Read when the menu opens, so it is always current.
+    func outputs() -> [Output] {
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        var a = Self.address(kAudioHardwarePropertyDevices, scope: kAudioObjectPropertyScopeGlobal)
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(system, &a, 0, nil, &size) == noErr, size > 0 else { return [] }
+        var ids = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(system, &a, 0, nil, &size, &ids) == noErr else { return [] }
+        return ids.compactMap { id in
+            var streams = Self.address(kAudioDevicePropertyStreams)
+            var bytes: UInt32 = 0
+            guard AudioObjectGetPropertyDataSize(id, &streams, 0, nil, &bytes) == noErr, bytes > 0,
+                  let name = Self.get(id, kAudioObjectPropertyName, scope: kAudioObjectPropertyScopeGlobal, Unmanaged<CFString>?.none)??
+                    .takeRetainedValue() as String? else { return nil }
+            return Output(id: id, name: name)
+        }
+    }
+
+    var currentOutput: AudioObjectID { deviceID }
+
+    /// Makes `id` the Mac's sound output (the same as choosing it in Control Center); the listener then re-attaches.
+    func selectOutput(_ id: AudioObjectID) {
+        Self.set(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice, id, scope: kAudioObjectPropertyScopeGlobal)
+    }
+
     private static func address(_ sel: AudioObjectPropertySelector, scope: AudioObjectPropertyScope = kAudioDevicePropertyScopeOutput) -> AudioObjectPropertyAddress {
         AudioObjectPropertyAddress(mSelector: sel, mScope: scope, mElement: kAudioObjectPropertyElementMain)
     }
@@ -748,9 +784,10 @@ final class VolumeService {
         return err == noErr ? v : nil
     }
 
-    private static func set<T>(_ id: AudioObjectID, _ sel: AudioObjectPropertySelector, _ value: T) {
+    private static func set<T>(_ id: AudioObjectID, _ sel: AudioObjectPropertySelector, _ value: T,
+                               scope: AudioObjectPropertyScope = kAudioDevicePropertyScopeOutput) {
         guard id != kAudioObjectUnknown else { return }
-        var a = address(sel)
+        var a = address(sel, scope: scope)
         var v = value
         _ = withUnsafePointer(to: &v) { AudioObjectSetPropertyData(id, &a, 0, nil, UInt32(MemoryLayout<T>.size), $0) }
     }
@@ -790,10 +827,23 @@ struct VolumeWidget: View {
                 }
                 Spacer(minLength: 4)
                 if MediaFeature.volumeSettings.value.showsOutput {
-                    Text(v.device.name).font(Theme.title(13)).lineLimit(2).padding(.bottom, 8)
+                    Menu {
+                        ForEach(v.outputs()) { o in
+                            Toggle(o.name, isOn: Binding(get: { o.id == v.currentOutput }, set: { if $0 { v.selectOutput(o.id) } }))
+                        }
+                    } label: {
+                        HStack(spacing: 3) {
+                            Text(v.device.name).font(Theme.title(13)).lineLimit(2).multilineTextAlignment(.leading)
+                            Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.tertiaryText)
+                        }
+                    }
+                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 8)
+                    .accessibilityLabel("Sound output: \(v.device.name)")
+                    .help("Choose where sound plays")
                 }
                 HStack(spacing: 8) {
-                    RoundButton(symbol: v.symbol, size: 28) { v.setMuted(!v.isMuted) }
+                    RoundButton(symbol: v.symbol, size: 28, label: v.isMuted ? "Unmute" : "Mute") { v.setMuted(!v.isMuted) }
                     CapsuleSlider(value: Double(v.isMuted ? 0 : v.volume), height: 8, onChange: { v.setVolume(Float($0)) })
                 }
             }

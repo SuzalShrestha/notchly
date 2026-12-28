@@ -195,7 +195,7 @@ struct TimerWidget: View {
                         RoundButton(symbol: "stop.fill", size: 30, tint: Theme.secondaryText) { store.cancel(a.id) }
                     } else {
                         let on = TimerStore.settings.value.playSound
-                        RoundButton(symbol: on ? "speaker.wave.2.fill" : "speaker.slash.fill", size: 30, tint: Theme.accent, fill: Theme.accent.opacity(0.22)) {
+                        RoundButton(symbol: on ? "speaker.wave.2.fill" : "speaker.slash.fill", size: 30, tint: Theme.accent, fill: Theme.accent.opacity(0.22), label: on ? "Sound on" : "Sound off") {
                             TimerStore.settings.value.playSound.toggle()
                         }
                     }
@@ -247,7 +247,8 @@ private struct MinuteRuler: View {
                 let isCenter = m == center
                 ctx.fill(Path(roundedRect: CGRect(x: x - 0.75, y: isCenter ? 14 : 17, width: 1.5, height: isCenter ? 24 : 20), cornerRadius: 0.75),
                          with: .color(isCenter ? .white : Theme.accent.opacity(0.7 * fade)))
-                if m % 5 == 0 || isCenter {
+                // A label that would be cut by the edge is left out.
+                if m % 5 == 0 || isCenter, x >= 9, x <= size.width - 9 {
                     ctx.draw(Text("\(m)").font(.system(size: 10, weight: .bold))
                                 .foregroundColor(isCenter ? .white : Theme.accent.opacity(0.55 * fade)),
                              at: CGPoint(x: x, y: 6))
@@ -258,7 +259,20 @@ private struct MinuteRuler: View {
             ctx.fill(tri, with: .color(Theme.accent))
         }
         .frame(height: 46)
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12),
+                                     .init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
+                             startPoint: .leading, endPoint: .trailing))
         .opacity(enabled ? 1 : 0.6)
+        .accessibilityElement()
+        .accessibilityLabel("Timer length")
+        .accessibilityValue("\(value) minutes")
+        .accessibilityAdjustableAction { dir in
+            switch dir {
+            case .increment: value = min(range.upperBound, value + 1)
+            case .decrement: value = max(range.lowerBound, value - 1)
+            @unknown default: break
+            }
+        }
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 1)
             .onChanged { drag = $0.translation.width }

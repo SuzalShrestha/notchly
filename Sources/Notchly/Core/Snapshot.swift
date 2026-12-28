@@ -58,7 +58,7 @@ enum Snapshot {
             let m = NotchModel(screenID: 0, notchSize: notch, hasPhysicalNotch: true)
             m.mode = mode
             m.isOpen = true
-            render("open-\(mode.rawValue)", m)
+            renderHosted("open-\(mode.rawValue)", m)
         }
         for w in NookWidget.allCases {
             let r = ImageRenderer(content: NookWidgetView(widget: w)
@@ -115,6 +115,24 @@ enum Snapshot {
                 HStack(spacing: 4) { ForEach(row, id: \.self) { a in tile(.claude, .working(a), a.rawValue, t: 1.15) } }
             }
         }.padding(16).background(.black))
+
+        // Settings panes, drawn by AppKit like the real window.
+        for section in SettingsSection.allCases {
+            SettingsRouter.shared.section = section
+            let size = CGSize(width: 820, height: 600)
+            let host = NSHostingView(rootView: SettingsRootView().frame(width: size.width, height: size.height).preferredColorScheme(.dark))
+            let window = NSWindow(contentRect: CGRect(origin: .zero, size: size), styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+            window.appearance = NSAppearance(named: .darkAqua)
+            window.contentView = host
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+            if let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
+                host.cacheDisplay(in: host.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("settings-\(section.rawValue).png"))
+                print("wrote settings-\(section.rawValue)")
+            }
+        }
+        SettingsRouter.shared.section = .general
 
         for page in OnboardingPage.allCases {
             save("onboarding-\(page.rawValue + 1)", OnboardingView(page: page) { _ in })

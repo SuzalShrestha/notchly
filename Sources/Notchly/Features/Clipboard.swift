@@ -454,7 +454,7 @@ struct ClipboardView: View {
                 .padding(.horizontal, 9).padding(.vertical, 5)
                 .frame(width: 150)
                 .background(Theme.chip, in: Capsule())
-                RoundButton(symbol: "trash", size: 24) { withAnimation(Motion.snappy) { store.clear() } }
+                RoundButton(symbol: "trash", size: 24, label: "Clear history", confirm: true) { withAnimation(Motion.snappy) { store.clear() } }
                     .help("Clear history (keeps favorites)")
             }
             if !ClipboardStore.settings.value.enabled {
