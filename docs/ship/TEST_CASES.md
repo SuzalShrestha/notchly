@@ -36,3 +36,40 @@ During the final run the built-in display went offline and the BenQ went to slee
 A dev copy started in that state reported its panel off screen at (490, 4, 940, 412). It was not possible to check
 whether this is the window server's report for a sleeping display or a layout fault: screenshots fail while the
 display sleeps. Re-check case 4 when the displays are awake.
+
+## Manual pointer checklist for the owner (about 10 minutes)
+
+Candidate: commit bee3c26 on branch SuzalShrestha/notchly-complete, version 1.3.0 plus the Unreleased changes.
+Later commits on this branch change only documents. Do the steps with a trackpad. Write P (pass) or F (fail).
+Steps marked [2nd display] need an external display; skip them if you have none.
+
+Before you start
+- A. Quit the installed Notchly: menu bar icon › Quit Notchly. (Two notches on one screen would confuse the result.)
+- B. In Terminal, in the repository folder: `git checkout bee3c26 && NOTCHLY_BUNDLE_ID=com.sujal.notchly.dev ./make-app.sh --run`
+- C. Check that it uses test data: menu bar icon › Settings… › About › Data folder must show
+  `~/Library/Application Support/NotchlyDev/com.sujal.notchly.dev/Data`. If it shows `.../Application Support/Notchly`, stop here.
+
+| # | Step | Expected result | Matrix row | P/F |
+|---|---|---|---|---|
+| 1 | Move the pointer to the notch. | It opens within a moment. | C01 | |
+| 2 | Move the pointer down and away. | It closes. | C03 | |
+| 3 | Pointer in the middle of the screen, press ⌃⌘2. Move the pointer around below the notch. | Music opens and stays open. | C04 | |
+| 4 | Now move the pointer onto the open notch, then away. | It closes. | C04 | |
+| 5 | Press ⌃⌘1, then Esc. | It closes. | C05 | |
+| 6 | Hover to open. With the pointer on the top bar, swipe up with two fingers. Keep the pointer there for 2 s. | It closes and does not open again until you move away and come back. | C20 | |
+| 7 | Swipe down with two fingers on the closed notch. | It opens. | C20 | |
+| 8 | Open it, then click on the desktop. | It closes. | C06 | |
+| 9 | Make any app full screen (green window button). Point at the notch. Then press ⌃⌘1. | Hover does not open it, and nothing shows beside the camera. ⌃⌘1 still opens it. After you leave full screen, hover works again. | C14 | |
+| 10 | System Settings › Control Center › Automatically hide and show the menu bar: Always. Double-click a window title bar so it fills the screen. Point at the notch. Then set the menu bar option back. | The notch opens (a zoomed window is not full screen). | C14 | |
+| 11 | Switch to another Space (⌃→) and point at the notch. | It opens there too. | C13 | |
+| 12 | VoiceOver on (⌘F5). Open Settings, move through General. Open the notch with ⌃⌘6 and move through Clipboard. VoiceOver off (⌘F5). | Each switch is read with its row name; buttons and cards have names. | D03, D07 | |
+| 13 | [2nd display] Point at the very top centre of the external display. | That display's handle opens its own notch. | C08, C09 | |
+| 14 | [2nd display] On the built-in display, open Calendar (⌃⌘3), press +, type a title. Unplug the external display. | The notch stays open with your text. | C11 | |
+| 15 | [2nd display] Plug it back in. | A handle appears on it again. | C11 | |
+| 16 | Open the notch, then Apple menu › Sleep. Wake the Mac. | The notch is closed and opens on hover. | C12 | |
+
+When you finish
+- D. Quit the test copy: menu bar icon › Quit Notchly.
+- E. Optional: delete its data with `rm -rf ~/Library/Application\ Support/NotchlyDev`.
+- F. Open your installed Notchly again from Applications.
+- G. Send the P/F column back; failed steps need a short note.

@@ -1,0 +1,36 @@
+# isolation test at bee3c26 2026-12-28T16:48:33Z
+== new rule (PathLayout.resolve)
+PASS - open/Finder launch of a dev build, no environment 
+PASS - dev bundle ID copied into /Applications 
+PASS - default bundle ID in build/ (make-app.sh without NOTCHLY_BUNDLE_ID) 
+PASS - unmarked build with the release ID copied into /Applications 
+PASS - bare binary in .build (no bundle ID) 
+PASS - NOTCHLY_HOME set (even on a marked release) 
+PASS - --selftest inside the installed release 
+PASS - --snapshot inside a build in build/ 
+PASS - marked release in /Applications (also: 1.3.0 user after an in-place update) 
+PASS - marked release in ~/Applications 
+PASS - marked release run from Downloads: real data, asks to move, no updates or login item 
+PASS - marked release on App Translocation path 
+PASS - marked release reached through a symlink into Downloads 
+PASS - wrong marker value 
+new rule (PathLayout.resolve): 0 of 14 cases fail
+
+== move to Applications (temporary folders only)
+PASS - no copy in Applications: offer move
+PASS - older copy: offer replace (needs consent)
+PASS - same version: open installed, no replace
+PASS - newer copy (1.10 > 1.4): never replace by default
+PASS - different bundle ID: do not touch
+PASS - unreadable bundle: do not touch
+PASS - move: copy placed, original left, no temp files
+PASS - existing copy without consent: refused, old copy untouched
+PASS - replace with consent: new in place, old in Trash
+PASS - different app at target: refused even with consent
+PASS - invalid signature: nothing placed, temp copy removed
+PASS - no write permission: refused, folder unchanged
+PASS - Trash fails: old copy kept, temp copy removed
+PASS - source is a symlink: the real bundle is copied, not the link
+move tests: 0 failures
+
+exit=0
