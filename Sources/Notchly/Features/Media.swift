@@ -126,6 +126,8 @@ final class MediaService {
     static let shared = MediaService()
 
     private(set) var track: NowPlaying?
+    /// Running players that macOS does not let Notchly read (Automation denied): the Music tab says how to fix it.
+    private(set) var deniedSources: [MediaSource] = []
     private(set) var artwork: NSImage?
     private(set) var tint = Color.white
     private(set) var lyrics: LyricsLookupResult?
@@ -186,15 +188,21 @@ final class MediaService {
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
         // A sandboxed dev run sends no Apple Events: each would ask the user for Automation access for the dev copy.
         let sources = AppPaths.sandbox != nil ? [] : [MediaSource.spotify, .appleMusic].filter { running.contains($0.bundleID) }
-        guard !sources.isEmpty else { apply(nil); return }
+        guard !sources.isEmpty else { if !deniedSources.isEmpty { deniedSources = [] }; apply(nil); return }
         let preferred = MediaFeature.settings.value.preferredSource
         polling = true
         Self.queue.async {
-            let found = sources.compactMap { s in Shell.appleScript(Self.statusScript(s)).flatMap { NowPlaying(parsing: $0, source: s) } }
+            var found: [NowPlaying] = [], denied: [MediaSource] = []
+            for s in sources {
+                let r = Shell.appleScriptResult(Self.statusScript(s))
+                if r.error == Shell.notPermitted { denied.append(s) }
+                if let p = r.value.flatMap({ NowPlaying(parsing: $0, source: s) }) { found.append(p) }
+            }
             let pick = found.first { $0.isPlaying } ?? found.first { $0.source == preferred } ?? found.first
-            Task { @MainActor in
+            Task { @MainActor [denied] in
                 let me = MediaService.shared
                 me.polling = false
+                if me.deniedSources != denied { me.deniedSources = denied }
                 me.apply(pick)
             }
         }
@@ -499,6 +507,14 @@ struct MusicView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if s.showLyrics { LyricsColumn().frame(width: 170) }
+            }
+        } else if let denied = MediaService.shared.deniedSources.first {
+            EmptyState(symbol: "lock.fill", title: "Notchly cannot see \(denied.appName)",
+                       subtitle: "Allow Notchly to control \(denied.appName) in Privacy & Security › Automation.") {
+                Button("Open Automation Settings") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation")!)
+                }
+                .buttonStyle(FilledButtonStyle(compact: true))
             }
         } else {
             EmptyState(symbol: "music.note", title: "Nothing playing", subtitle: "Play something in Music or Spotify.") {

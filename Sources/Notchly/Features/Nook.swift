@@ -404,11 +404,17 @@ enum Shell {
     }
 
     /// Runs AppleScript source and returns the string result, or nil on error.
-    static func appleScript(_ source: String) -> String? {
+    static func appleScript(_ source: String) -> String? { appleScriptResult(source).value }
+
+    /// The script's text, or the AppleScript error number (-1743: the user has not allowed Automation).
+    static func appleScriptResult(_ source: String) -> (value: String?, error: Int?) {
         var error: NSDictionary?
         let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
-        return error == nil ? result?.stringValue : nil
+        if let error { return (nil, error[NSAppleScript.errorNumber] as? Int ?? -1) }
+        return (result?.stringValue, nil)
     }
+
+    static let notPermitted = -1743
 }
 
 /// Bounds for image bytes from other apps, web pages and servers (pasteboard, artwork). A small compressed
