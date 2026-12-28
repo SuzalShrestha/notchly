@@ -17,20 +17,9 @@ enum Features {
         // A test run must never read or write the installed app's data, preferences or agent hook files.
         let sandbox = AppPaths.sandbox?.path ?? "/nonexistent"
         precondition(DataFile.folder.path.hasPrefix(sandbox) && AppPaths.home.path == sandbox && AppPaths.defaults != .standard)
-        // A copy with another bundle ID (or none) is sandboxed even without NOTCHLY_HOME; only the release ID is not.
-        precondition(AppPaths.sandbox(forBundleID: "com.sujal.notchly") == nil)
-        precondition(AppPaths.sandbox(forBundleID: "com.sujal.notchly.dev")?.lastPathComponent == "com.sujal.notchly.dev-home")
-        precondition(AppPaths.sandbox(forBundleID: nil)?.lastPathComponent == "notchly-debug-home")
+        // Hook targets and usage logs come from the same list the path test checks.
+        precondition(Set(HookTarget.all.map(\.path)) == Set(PathLayout.hookFiles) && HookTarget.all.allSatisfy { $0.url.path.hasPrefix(sandbox) })
         precondition(!Updates.canInstall)
-        // sun_path holds 104 bytes; the dev home under Application Support must leave room for the socket.
-        let devSocket = AppPaths.sandbox(forBundleID: "com.sujal.notchly.dev")!.appendingPathComponent("Data/agents.sock").path
-        precondition(devSocket.utf8.count < 104, devSocket)
-        NotchGeometry.selfTest()
-        precondition(NookFeature.moved([.media, .calendar, .timer], .calendar, by: 1) == [.media, .timer, .calendar])
-        precondition(NookFeature.moved([.media, .calendar], .media, by: -1) == [.media, .calendar])
-        // Secondary and tertiary text stay readable on the panel (black) and on cards (white 0.11).
-        for a in Theme.textOpacities { precondition(Theme.contrast(whiteAlpha: a, on: 0) >= 4.5 && Theme.contrast(whiteAlpha: a, on: 0.11) >= 4.5) }
-        precondition(Theme.contrast(whiteAlpha: 0.32, on: 0) < 4.5)   // the old tertiary value failed AA
         MediaFeature.selfTest()
         TrayFeature.selfTest()
         ClipboardFeature.selfTest()

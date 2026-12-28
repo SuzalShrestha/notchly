@@ -2,6 +2,8 @@
 # Build the app, run the feature self-tests, and render notch snapshots to build/snapshots.
 set -euo pipefail
 cd "${0:A:h}"
+# First, before anything runs Notchly: no dev or test copy may resolve the owner's real paths.
+scripts/isolation-test.sh
 ./make-app.sh
 # Self-tests use assert, which -O strips: run them on a debug build.
 SDK=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk

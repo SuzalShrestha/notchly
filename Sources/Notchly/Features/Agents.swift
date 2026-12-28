@@ -674,7 +674,7 @@ enum TerminalFocus {
 // MARK: - Unix socket bridge (hook script → nc -U → here)
 
 enum AgentBridgeServer {
-    static var socketPath: String { DataFile.folder.appendingPathComponent("agents.sock").path }
+    static var socketPath: String { AppPaths.layout.socket.path }
 
     /// Binds a stream socket at `path` and calls `onPayload` (on a background thread) once per connection.
     @discardableResult

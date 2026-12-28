@@ -122,6 +122,8 @@ defaults delete com.sujal.notchly
 
 - **Nothing appears at the top of the screen.** Check Settings › General › Displays. On a screen without a notch the
   resting notch is a thin handle; point at the top center to open it.
+- **Settings or history are missing.** Notchly uses your data only when it runs from Applications (or
+  ~/Applications). Move it there; a copy run from Downloads or another folder keeps separate data.
 - **macOS says the app is damaged or cannot be opened.** It is quarantined because it is not notarized; see step 3 of Install.
 - **Music shows nothing.** Allow Notchly to control Spotify or Music in System Settings › Privacy & Security › Automation.
 - **Agents tab stays empty.** Install the hooks (above), then start a *new* Claude Code session.
@@ -150,8 +152,10 @@ NOTCHLY_BUNDLE_ID=com.sujal.notchly.dev ./make-app.sh
 NOTCHLY_HOME=/tmp/notchly-dev build/Notchly.app/Contents/MacOS/Notchly --open nook
 ```
 
-`NOTCHLY_HOME` holds the dev copy's data, preferences and agent hook files; it does not update itself or send Apple
-Events. Release signing and notarization: see [docs/RELEASING.md](docs/RELEASING.md).
+Only the installed copy (in Applications) uses your data. Any other copy, started from a terminal, with `open` or from
+Finder, keeps its data, preferences, agent socket and hook files in `~/Library/Application Support/NotchlyDev/<bundle ID>`
+(or in `NOTCHLY_HOME` when set). It does not update itself, register a login item or send Apple Events.
+`scripts/isolation-test.sh` checks this rule without starting the app. Release signing and notarization: see [docs/RELEASING.md](docs/RELEASING.md).
 
 Every push builds the app, runs the self-tests and uploads the snapshots on GitHub Actions. Pushing a `v*` tag that
 matches the version in `Info.plist` also publishes a release with `Notchly.zip` and its checksum.

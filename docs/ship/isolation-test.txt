@@ -1,0 +1,76 @@
+# Path isolation test, 2026-12-28T14:36:00Z. Pure test: compiles Paths.swift alone, starts no app, opens no path.
+$ scripts/isolation-test.sh legacy
+== old rule (commit 0dafb84)
+PASS - open/Finder launch of a dev build, no environment 
+PASS - dev bundle ID copied into /Applications 
+FAIL - default bundle ID in build/ (make-app.sh without NOTCHLY_BUNDLE_ID) 
+       release=true, want false
+       resolves real /Users/someone/Library/Application Support/Notchly
+       resolves real /Users/someone/Library/Application Support/Notchly/agents.sock
+       (+10 more)
+PASS - bare binary in .build (no bundle ID) 
+FAIL - release ID run from Downloads (App Translocation) 
+       release=true, want false
+       resolves real /Users/someone/Library/Application Support/Notchly
+       resolves real /Users/someone/Library/Application Support/Notchly/agents.sock
+       (+10 more)
+PASS - NOTCHLY_HOME set 
+PASS - --selftest inside the installed copy 
+PASS - --snapshot inside a build in build/ 
+PASS - installed release copy in /Applications 
+PASS - installed release copy in ~/Applications 
+old rule (commit 0dafb84): 2 of 10 cases fail
+
+exit=1
+
+$ scripts/isolation-test.sh legacy-6d027f9
+== old rule (commit 6d027f9)
+FAIL - open/Finder launch of a dev build, no environment 
+       release=true, want false
+       resolves real /Users/someone/Library/Application Support/Notchly
+       resolves real /Users/someone/Library/Application Support/Notchly/agents.sock
+       (+10 more)
+FAIL - dev bundle ID copied into /Applications 
+       release=true, want false
+       resolves real /Users/someone/Library/Application Support/Notchly
+       resolves real /Users/someone/Library/Application Support/Notchly/agents.sock
+       (+10 more)
+FAIL - default bundle ID in build/ (make-app.sh without NOTCHLY_BUNDLE_ID) 
+       release=true, want false
+       resolves real /Users/someone/Library/Application Support/Notchly
+       resolves real /Users/someone/Library/Application Support/Notchly/agents.sock
+       (+10 more)
+FAIL - bare binary in .build (no bundle ID) 
+       release=true, want false
+       resolves real /Users/someone/Library/Application Support/Notchly
+       resolves real /Users/someone/Library/Application Support/Notchly/agents.sock
+       (+10 more)
+FAIL - release ID run from Downloads (App Translocation) 
+       release=true, want false
+       resolves real /Users/someone/Library/Application Support/Notchly
+       resolves real /Users/someone/Library/Application Support/Notchly/agents.sock
+       (+10 more)
+PASS - NOTCHLY_HOME set 
+PASS - --selftest inside the installed copy 
+PASS - --snapshot inside a build in build/ 
+PASS - installed release copy in /Applications 
+PASS - installed release copy in ~/Applications 
+old rule (commit 6d027f9): 5 of 10 cases fail
+
+exit=1
+
+$ scripts/isolation-test.sh
+== new rule (PathLayout.resolve)
+PASS - open/Finder launch of a dev build, no environment 
+PASS - dev bundle ID copied into /Applications 
+PASS - default bundle ID in build/ (make-app.sh without NOTCHLY_BUNDLE_ID) 
+PASS - bare binary in .build (no bundle ID) 
+PASS - release ID run from Downloads (App Translocation) 
+PASS - NOTCHLY_HOME set 
+PASS - --selftest inside the installed copy 
+PASS - --snapshot inside a build in build/ 
+PASS - installed release copy in /Applications 
+PASS - installed release copy in ~/Applications 
+new rule (PathLayout.resolve): 0 of 10 cases fail
+
+exit=0

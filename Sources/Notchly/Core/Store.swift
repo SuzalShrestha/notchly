@@ -1,40 +1,25 @@
 import SwiftUI
 
-/// Where Notchly keeps its state. A test or dev run gets its own folder, so it never touches the installed app's
-/// data, preferences or agent hook files: `NOTCHLY_HOME=<dir>` for a launched dev build, and a temporary folder for
-/// `--selftest`, `--snapshot` and `--pet-reel`. (A HOME override is not enough: Foundation ignores it.)
+/// The paths of this process, from PathLayout.resolve (Paths.swift). Read once at launch.
 enum AppPaths {
-    static let isTestRun = ["--selftest", "--snapshot", "--pet-reel"].contains { CommandLine.arguments.contains($0) }
+    static let layout = PathLayout.resolve(
+        bundleID: Bundle.main.bundleIdentifier, bundlePath: Bundle.main.bundleURL.path,
+        environment: ProcessInfo.processInfo.environment, arguments: CommandLine.arguments,
+        userHome: FileManager.default.homeDirectoryForCurrentUser, temp: FileManager.default.temporaryDirectory, pid: getpid())
 
-    /// The only bundle ID that may use the real data, preferences, agent hook files and updater.
-    static let releaseBundleID = "com.sujal.notchly"
-
-    /// nil in a normal run of the release app.
-    static let sandbox: URL? = {
-        if let dir = ProcessInfo.processInfo.environment["NOTCHLY_HOME"], !dir.isEmpty {
-            return URL(fileURLWithPath: dir, isDirectory: true)
-        }
-        if isTestRun {
-            return FileManager.default.temporaryDirectory.appendingPathComponent("notchly-test-\(getpid())", isDirectory: true)
-        }
-        return sandbox(forBundleID: Bundle.main.bundleIdentifier)
-    }()
-
-    /// Any other copy (a dev bundle ID, or the bare debug binary with none) gets its own home even when it is
-    /// started without NOTCHLY_HOME, for example with `open`, which does not pass the environment.
-    static func sandbox(forBundleID id: String?) -> URL? {
-        guard id != releaseBundleID else { return nil }
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return support.appendingPathComponent("\(id ?? "notchly-debug")-home", isDirectory: true)
-    }
-
+    static let releaseBundleID = PathLayout.releaseBundleID
+    static var isTestRun: Bool { PathLayout.isTestRun(CommandLine.arguments) }
+    /// nil only in the installed release copy.
+    static var sandbox: URL? { layout.sandbox }
     /// The user's home, or the sandbox that stands in for it (agent hook files, AI usage logs).
-    static var home: URL { sandbox ?? FileManager.default.homeDirectoryForCurrentUser }
+    static var home: URL { layout.home }
 
-    /// Preferences: the app's own domain, or a plist inside the sandbox.
-    nonisolated(unsafe) static let defaults: UserDefaults = {
-        guard let sandbox else { return .standard }
-        return UserDefaults(suiteName: sandbox.appendingPathComponent("Preferences/notchly").path) ?? .standard
+    /// Preferences: the app's own domain (release copy only), or a plist inside the sandbox. A path suite reads its
+    /// own file and the global domain, not the app's domain (docs/ship/isolation-probe.txt).
+    nonisolated(unsafe) static let defaults: UserDefaults = layout.preferencesSuite.flatMap { UserDefaults(suiteName: $0) } ?? {
+        // A sandboxed copy must never fall back to the real domain.
+        precondition(layout.isRelease, "no preferences suite for a sandboxed copy")
+        return .standard
     }()
 
     /// Deletes the temporary folder of a test run (not a NOTCHLY_HOME folder, which the caller owns).
@@ -84,10 +69,7 @@ final class Setting<Value: Codable & Equatable> {
 /// Small JSON file store in Application Support for feature data (tray, clipboard, todos, …).
 enum DataFile {
     static let folder: URL = {
-        // Short inside a sandbox: the agent socket path must stay under the 104-byte Unix socket limit.
-        let url = AppPaths.sandbox?.appendingPathComponent("Data", isDirectory: true)
-            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("Notchly", isDirectory: true)
+        let url = AppPaths.layout.dataFolder
         let fm = FileManager.default
         try? fm.createDirectory(at: url, withIntermediateDirectories: true)
         // Owner only: clipboard history, notes and the agent socket live here (also tightens older installs).

@@ -129,7 +129,7 @@ private struct GeneralPane: View {
                 }
             }
             SettingsCard(title: "Behavior") {
-                SettingsRow(title: "Launch at login", subtitle: loginSubtitle) {
+                SettingsRow(title: "Launch at login", subtitle: AppPaths.layout.mayUseLoginItem ? loginSubtitle : "Only the copy in Applications can launch at login.") {
                     HStack {
                         if loginStatus == .requiresApproval {
                             Button("Open Login Items") { SMAppService.openSystemSettingsLoginItems() }
@@ -137,6 +137,7 @@ private struct GeneralPane: View {
                         Toggle("", isOn: Binding(get: { loginStatus == .enabled || loginStatus == .requiresApproval },
                                                  set: { setLaunchAtLogin($0) }))
                             .labelsHidden().toggleStyle(.switch)
+                            .disabled(!AppPaths.layout.mayUseLoginItem)
                     }
                 }
                 Divider()
@@ -223,6 +224,8 @@ private struct GeneralPane: View {
     }
 
     private func setLaunchAtLogin(_ on: Bool) {
+        // A dev or test copy must not register itself as the user's login item.
+        guard AppPaths.layout.mayUseLoginItem else { return }
         do {
             if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             loginError = nil

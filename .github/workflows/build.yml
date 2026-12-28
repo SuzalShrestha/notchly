@@ -27,6 +27,8 @@ jobs:
         run: |
           version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)
           [[ "v$version" == "$GITHUB_REF_NAME" ]] || { echo "::error::Tag $GITHUB_REF_NAME does not match Info.plist version $version"; exit 1; }
+      - name: Path isolation test (no app launch)
+        run: scripts/isolation-test.sh
       - name: Build app
         run: ./make-app.sh
       - name: Self-tests (debug build; -O strips assert)

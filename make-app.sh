@@ -1,8 +1,9 @@
 #!/bin/zsh
 # Build Notchly.app (release) with the macOS 26.5 SDK and ad-hoc sign it.
 # usage: ./make-app.sh [--run]
-# NOTCHLY_BUNDLE_ID=com.sujal.notchly.dev ./make-app.sh  builds a dev copy with its own preferences and single-instance
-# check; launch it with NOTCHLY_HOME=<dir> so its data and agent hook files stay in that folder.
+# NOTCHLY_BUNDLE_ID=com.sujal.notchly.dev ./make-app.sh  builds a dev copy with its own single-instance check.
+# Any copy that is not the installed release (com.sujal.notchly in /Applications or ~/Applications) uses an isolated
+# home: ~/Library/Application Support/NotchlyDev/<bundle ID>, or NOTCHLY_HOME when set (see Sources/Notchly/Core/Paths.swift).
 set -euo pipefail
 cd "${0:A:h}"
 # Command Line Tools only: the macOS 27 SDK needs the @State macro plugin that ships with Xcode, so use 26.5.
@@ -36,10 +37,7 @@ if [[ ${1:-} == --run ]]; then
   pkill -f "^$BIN_PATH" || true
   # LaunchServices keeps the killed instance registered for a moment; plain open then fails with -600.
   while pgrep -qf "^$BIN_PATH"; do sleep 0.1; done
-  if [[ -n ${NOTCHLY_BUNDLE_ID:-} ]]; then
-    # `open` does not pass this shell's environment: hand the dev copy its home explicitly.
-    open -n --env NOTCHLY_HOME="${NOTCHLY_HOME:-$HOME/Library/Application Support/$NOTCHLY_BUNDLE_ID-home}" $APP
-  else
-    open -n $APP
-  fi
+  # A build here is never the installed copy, so it uses its own home (Paths.swift) even through `open`,
+  # which does not pass this shell's environment. Pass NOTCHLY_HOME on only when it is set.
+  if [[ -n ${NOTCHLY_HOME:-} ]]; then open -n --env NOTCHLY_HOME="$NOTCHLY_HOME" $APP; else open -n $APP; fi
 fi
