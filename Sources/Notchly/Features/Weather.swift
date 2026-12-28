@@ -24,6 +24,15 @@ enum WeatherCondition: String, Codable, CaseIterable {
         }
     }
 
+    /// Spoken by VoiceOver.
+    var title: String {
+        switch self {
+        case .clear: "clear"; case .mostlyClear: "mostly clear"; case .partlyCloudy: "partly cloudy"; case .cloudy: "cloudy"
+        case .fog: "fog"; case .drizzle: "drizzle"; case .rain: "rain"; case .heavyRain: "heavy rain"
+        case .freezingRain: "freezing rain"; case .snow: "snow"; case .heavySnow: "heavy snow"; case .thunderstorm: "thunderstorm"
+        }
+    }
+
     func symbol(isDay: Bool) -> String {
         switch self {
         case .clear: isDay ? "sun.max.fill" : "moon.stars.fill"
@@ -277,11 +286,20 @@ struct WeatherWidget: View {
                                 Text(unit.format(h.temperatureC)).font(.system(size: 10, weight: .semibold))
                             }
                             .frame(maxWidth: .infinity)
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("\(h.date.formatted(hourFormat)): \(unit.format(h.temperatureC)), \(h.condition.title)")
                         }
                     }
                 }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Weather in \(w.placeName): \(unit.format(w.temperatureC)), \(w.condition.title), high \(unit.format(w.highC)), low \(unit.format(w.lowC))")
+            } else if store.failed {
+                WidgetMessage(symbol: "cloud.sun", title: "Weather", message: "No forecast",
+                              hint: "Open-Meteo did not answer. Check the connection.") {
+                    Button("Try Again") { store.refresh() }.buttonStyle(GhostButtonStyle(compact: true))
+                }
             } else {
-                EmptyState(symbol: store.failed ? "wifi.slash" : "cloud.sun", title: store.failed ? "No weather" : "Loading…")
+                WidgetMessage(symbol: "cloud.sun", title: "Weather", message: "Loading…", hint: "Getting the forecast.")
             }
         }
     }

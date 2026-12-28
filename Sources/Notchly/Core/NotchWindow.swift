@@ -62,6 +62,11 @@ enum NotchGeometry {
         isOpen ? shape.insetBy(dx: -6, dy: -8) : shape.insetBy(dx: -8, dy: physicalNotch ? -2 : -6)
     }
 
+    /// True when the pointer on the closed notch may open it.
+    static func hoverMayOpen(isOpen: Bool, fullScreenApp: Bool, hoverEnabled: Bool, suppressedUntilExit: Bool) -> Bool {
+        !isOpen && !fullScreenApp && hoverEnabled && !suppressedUntilExit
+    }
+
     /// True when leaving the notch should close it.
     static func closesOnLeave(isOpen: Bool, pointerEntered: Bool, keyboardPinned: Bool, keepOpenWhileTyping: Bool) -> Bool {
         isOpen && pointerEntered && !(keyboardPinned && keepOpenWhileTyping)
@@ -72,12 +77,16 @@ enum NotchGeometry {
         p.x >= frame.minX && p.x < frame.maxX && p.y >= frame.minY && p.y <= frame.maxY
     }
 
-    /// A full-screen app has a normal-level window that covers the whole display, menu bar area included.
-    /// `windows` and `screen` are in Core Graphics coordinates (origin at the top left of the main display).
-    static func isFullScreen(windows: [CGRect], screen: CGRect) -> Bool {
-        windows.contains { w in
-            abs(w.minX - screen.minX) <= 1 && abs(w.minY - screen.minY) <= 1
-                && abs(w.width - screen.width) <= 1 && abs(w.height - screen.height) <= 1
+    /// A full-screen app owns a display when (1) a normal-level window spans its whole width down to the bottom edge,
+    /// starting at most `topInset` below the top (full-screen windows sit below the menu bar or camera housing), and
+    /// (2) the display shows no desktop-icon window. (2) is what tells a full-screen Space from a zoomed window with
+    /// an auto-hidden menu bar and Dock: the menu-bar windows stay listed in both, the desktop does not.
+    /// All rects are in Core Graphics coordinates (origin at the top left of the main display).
+    static func isFullScreen(windows: [CGRect], screen: CGRect, topInset: CGFloat, desktopVisible: Bool) -> Bool {
+        guard !desktopVisible else { return false }
+        return windows.contains { w in
+            abs(w.minX - screen.minX) <= 1 && abs(w.width - screen.width) <= 1
+                && abs(w.maxY - screen.maxY) <= 1 && w.minY >= screen.minY - 1 && w.minY - screen.minY <= topInset + 2
         }
     }
 
@@ -99,10 +108,20 @@ enum NotchGeometry {
         precondition(contains(external, CGPoint(x: 2000, y: 1080)) && !external.contains(CGPoint(x: 2000, y: 1080)))
         precondition(!contains(external, CGPoint(x: 3432, y: 500)))
         let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
-        precondition(isFullScreen(windows: [CGRect(x: 0, y: 0, width: 1512, height: 982)], screen: screen))
-        // A zoomed window stops under the menu bar: not full screen.
-        precondition(!isFullScreen(windows: [CGRect(x: 0, y: 39, width: 1512, height: 943)], screen: screen))
-        precondition(!isFullScreen(windows: [], screen: screen))
+        // Notched display: the full-screen window starts below the camera housing (measured: 0,39 on a 38 pt notch).
+        precondition(isFullScreen(windows: [CGRect(x: 0, y: 39, width: 1512, height: 943)], screen: screen, topInset: 38, desktopVisible: false))
+        precondition(isFullScreen(windows: [screen], screen: screen, topInset: 24, desktopVisible: false))
+        // The same frame from a zoomed window (auto-hidden menu bar and Dock) in a normal Space: the desktop is still there.
+        precondition(!isFullScreen(windows: [CGRect(x: 0, y: 39, width: 1512, height: 943)], screen: screen, topInset: 38, desktopVisible: true))
+        precondition(!isFullScreen(windows: [CGRect(x: 0, y: 39, width: 1512, height: 900)], screen: screen, topInset: 38, desktopVisible: false))
+        precondition(!isFullScreen(windows: [CGRect(x: 0, y: 200, width: 1512, height: 782)], screen: screen, topInset: 38, desktopVisible: false))
+        precondition(!isFullScreen(windows: [], screen: screen, topInset: 38, desktopVisible: false))
+        // A window on another display does not count.
+        precondition(!isFullScreen(windows: [CGRect(x: 1512, y: 0, width: 1920, height: 1080)], screen: screen, topInset: 38, desktopVisible: false))
+        // Swipe or Esc close: hover does not reopen until the pointer has left the notch.
+        precondition(!hoverMayOpen(isOpen: false, fullScreenApp: false, hoverEnabled: true, suppressedUntilExit: true))
+        precondition(hoverMayOpen(isOpen: false, fullScreenApp: false, hoverEnabled: true, suppressedUntilExit: false))
+        precondition(!hoverMayOpen(isOpen: false, fullScreenApp: true, hoverEnabled: true, suppressedUntilExit: false))
     }
 }
 
@@ -117,6 +136,9 @@ final class NotchController {
     let panel: NotchPanel
     private var openWork: DispatchWorkItem?
     private var closeWork: DispatchWorkItem?
+    /// Set when the user closes the notch while the pointer is on it (swipe up, Esc): hover must not open it again
+    /// until the pointer has left.
+    private var suppressHoverUntilExit = false
 
     init(screen: NSScreen) {
         self.screen = screen
@@ -158,6 +180,12 @@ final class NotchController {
         panel.orderOut(nil); panel.close()
     }
 
+    /// Closes on the user's request while the pointer may still be on the notch.
+    func closeByUser() {
+        suppressHoverUntilExit = model.hovering
+        closeNow()
+    }
+
     func closeNow() {
         openWork?.cancel(); openWork = nil
         closeWork?.cancel(); closeWork = nil
@@ -197,7 +225,9 @@ final class NotchController {
         if inside {
             if model.isOpen { model.pointerEntered = true }
             closeWork?.cancel(); closeWork = nil
-            guard !model.isOpen, !model.fullScreenApp, Settings.general.value.alwaysOpenNotchOnHover, openWork == nil else { return }
+            guard openWork == nil, NotchGeometry.hoverMayOpen(isOpen: model.isOpen, fullScreenApp: model.fullScreenApp,
+                                                               hoverEnabled: Settings.general.value.alwaysOpenNotchOnHover,
+                                                               suppressedUntilExit: suppressHoverUntilExit) else { return }
             let work = DispatchWorkItem { [weak self] in
                 self?.openWork = nil
                 guard let self, self.model.hovering, !self.model.isOpen else { return }
@@ -206,6 +236,7 @@ final class NotchController {
             openWork = work
             DispatchQueue.main.asyncAfter(deadline: .now() + Settings.general.value.hoverOpenDelay, execute: work)
         } else {
+            suppressHoverUntilExit = false
             openWork?.cancel(); openWork = nil
             let g = Settings.general.value
             guard closeWork == nil, NotchGeometry.closesOnLeave(isOpen: model.isOpen, pointerEntered: model.pointerEntered,
@@ -316,18 +347,27 @@ final class NotchManager {
             return
         }
         let me = getpid()
-        let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        let windows: [CGRect] = info.compactMap { w in
-            guard (w[kCGWindowLayer as String] as? Int) == 0, (w[kCGWindowOwnerPID as String] as? pid_t) != me,
-                  let b = w[kCGWindowBounds as String] as? NSDictionary else { return nil }
-            return CGRect(dictionaryRepresentation: b)
+        let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+        let desktopLevel = Int(CGWindowLevelForKey(.desktopIconWindow))
+        var windows: [CGRect] = [], desktops: [CGRect] = []
+        for w in info {
+            guard let b = w[kCGWindowBounds as String] as? NSDictionary, let r = CGRect(dictionaryRepresentation: b) else { continue }
+            let layer = w[kCGWindowLayer as String] as? Int
+            if layer == desktopLevel { desktops.append(r) }
+            else if layer == 0, (w[kCGWindowOwnerPID as String] as? pid_t) != me { windows.append(r) }
         }
         let top = NSScreen.screens.first?.frame.maxY ?? 0
         for c in controllers {
             let f = c.screen.frame
             let cg = CGRect(x: f.minX, y: top - f.maxY, width: f.width, height: f.height)
-            let full = NotchGeometry.isFullScreen(windows: windows, screen: cg)
-            if c.model.fullScreenApp != full { withAnimation(Motion.snappy) { c.model.fullScreenApp = full } }
+            let inset = max(c.screen.safeAreaInsets.top, NSStatusBar.system.thickness)
+            let full = NotchGeometry.isFullScreen(windows: windows, screen: cg, topInset: inset,
+                                                  desktopVisible: desktops.contains { $0.intersects(cg) })
+            if c.model.fullScreenApp != full {
+                withAnimation(Motion.snappy) { c.model.fullScreenApp = full }
+                // One line per change (not per check), so a dev run can show what the detector decided.
+                if AppPaths.sandbox != nil { FileHandle.standardError.write(Data("fullscreen display \(c.model.screenID): \(full)\n".utf8)) }
+            }
         }
     }
 
@@ -381,7 +421,7 @@ final class NotchManager {
         }
         let p = NSEvent.mouseLocation
         if c.model.isOpen, !down, p.y >= c.screen.frame.maxY - c.model.topBarHeight {
-            c.closeNow()
+            c.closeByUser()
             return nil
         }
         return e

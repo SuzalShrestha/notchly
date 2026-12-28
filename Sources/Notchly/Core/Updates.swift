@@ -81,13 +81,15 @@ enum Updates {
     /// A real .app bundle in a folder we can write (not App Translocation, not a read-only volume).
     static var canInstall: Bool {
         let app = Bundle.main.bundleURL, fm = FileManager.default
+        // Only the release app replaces itself; a dev or test copy never does.
+        guard AppPaths.sandbox == nil, Bundle.main.bundleIdentifier == AppPaths.releaseBundleID else { return false }
         return app.pathExtension == "app" && fm.isWritableFile(atPath: app.path)
             && fm.isWritableFile(atPath: app.deletingLastPathComponent().path)
     }
 
     static func start() {
         // A dev or test build must never update itself or ask to restart.
-        guard AppPaths.sandbox == nil else { return }
+        guard AppPaths.sandbox == nil, Bundle.main.bundleIdentifier == AppPaths.releaseBundleID else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { background() }
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { _ in MainActor.assumeIsolated { background() } }
         timer?.tolerance = 300

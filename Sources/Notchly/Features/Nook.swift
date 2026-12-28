@@ -17,6 +17,14 @@ enum Features {
         // A test run must never read or write the installed app's data, preferences or agent hook files.
         let sandbox = AppPaths.sandbox?.path ?? "/nonexistent"
         precondition(DataFile.folder.path.hasPrefix(sandbox) && AppPaths.home.path == sandbox && AppPaths.defaults != .standard)
+        // A copy with another bundle ID (or none) is sandboxed even without NOTCHLY_HOME; only the release ID is not.
+        precondition(AppPaths.sandbox(forBundleID: "com.sujal.notchly") == nil)
+        precondition(AppPaths.sandbox(forBundleID: "com.sujal.notchly.dev")?.lastPathComponent == "com.sujal.notchly.dev-home")
+        precondition(AppPaths.sandbox(forBundleID: nil)?.lastPathComponent == "notchly-debug-home")
+        precondition(!Updates.canInstall)
+        // sun_path holds 104 bytes; the dev home under Application Support must leave room for the socket.
+        let devSocket = AppPaths.sandbox(forBundleID: "com.sujal.notchly.dev")!.appendingPathComponent("Data/agents.sock").path
+        precondition(devSocket.utf8.count < 104, devSocket)
         NotchGeometry.selfTest()
         precondition(NookFeature.moved([.media, .calendar, .timer], .calendar, by: 1) == [.media, .timer, .calendar])
         precondition(NookFeature.moved([.media, .calendar], .media, by: -1) == [.media, .calendar])
@@ -292,18 +300,40 @@ enum QuickAppsFeature { static let settings = Setting("quickAppsWidgetSettings",
 
 struct QuickAppsWidget: View {
     var body: some View {
-        WidgetCard {
-            let paths = QuickAppsFeature.settings.value.paths
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 8) {
-                ForEach(paths, id: \.self) { path in
-                    Button { NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: path), configuration: .init()) } label: {
-                        Image(nsImage: NSWorkspace.shared.icon(forFile: path)).resizable().frame(width: 34, height: 34)
-                    }
-                    .buttonStyle(PressableStyle())
-                    .help(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent)
+        let s = QuickAppsFeature.settings
+        WidgetCard(padding: Space.m) {
+            if s.value.paths.isEmpty {
+                WidgetMessage(symbol: "app.badge", title: "Apps", message: "No apps yet") {
+                    Button("Add Apps…") { AppDelegate.shared?.openSettings(.nook) }.buttonStyle(GhostButtonStyle(compact: true))
                 }
+                .padding(Space.xs)
+            } else {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.xs), count: 3), spacing: Space.s) {
+                    ForEach(s.value.paths, id: \.self) { path in QuickAppButton(path: path) }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxHeight: .infinity)
+        }
+    }
+}
+
+private struct QuickAppButton: View {
+    let path: String
+    @State private var hovering = false
+    var body: some View {
+        let name = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
+        Button { NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: path), configuration: .init()) } label: {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: path)).resizable().interpolation(.high)
+                .frame(width: 34, height: 34)
+                .padding(Space.xxs)
+                .background(hovering ? Theme.chipHover : .clear, in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
+        }
+        .buttonStyle(PressableStyle())
+        .onHover { h in withAnimation(Motion.respecting(Motion.snappy)) { hovering = h } }
+        .help("Open \(name)")
+        .accessibilityLabel("Open \(name)")
+        .contextMenu {
+            Button("Remove \(name)") { QuickAppsFeature.settings.value.paths.removeAll { $0 == path } }
         }
     }
 }

@@ -54,6 +54,13 @@ enum Snapshot {
         render("closed-activity", closed)
         LiveActivityCenter.shared.remove(.batteryVisualizer)
 
+        // Calendar before access is granted, then the agenda with sample events (the widgets below use them too).
+        let access = NotchModel(screenID: 0, notchSize: notch, hasPhysicalNotch: true)
+        access.mode = .calendar
+        access.isOpen = true
+        renderHosted("open-calendar-access", access)
+        CalendarService.shared.seedDemo()
+
         for mode in NotchMode.allCases {
             let m = NotchModel(screenID: 0, notchSize: notch, hasPhysicalNotch: true)
             m.mode = mode

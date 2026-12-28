@@ -36,5 +36,10 @@ if [[ ${1:-} == --run ]]; then
   pkill -f "^$BIN_PATH" || true
   # LaunchServices keeps the killed instance registered for a moment; plain open then fails with -600.
   while pgrep -qf "^$BIN_PATH"; do sleep 0.1; done
-  open -n $APP
+  if [[ -n ${NOTCHLY_BUNDLE_ID:-} ]]; then
+    # `open` does not pass this shell's environment: hand the dev copy its home explicitly.
+    open -n --env NOTCHLY_HOME="${NOTCHLY_HOME:-$HOME/Library/Application Support/$NOTCHLY_BUNDLE_ID-home}" $APP
+  else
+    open -n $APP
+  fi
 fi

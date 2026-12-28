@@ -614,7 +614,15 @@ struct MediaWidget: View {
                 }
                 .foregroundStyle(.white)
             } else {
-                EmptyState(symbol: "music.note", title: "Not playing")
+                let app = [MediaSource.appleMusic, .spotify].lazy
+                    .compactMap { s in NSWorkspace.shared.urlForApplication(withBundleIdentifier: s.bundleID).map { (s, $0) } }.first
+                WidgetMessage(symbol: "music.note", title: "Music", message: "Nothing playing",
+                              hint: "Play a song in Music or Spotify to control it here.") {
+                    if let (source, url) = app {
+                        Button("Open \(source.appName)") { NSWorkspace.shared.openApplication(at: url, configuration: .init()) }
+                            .buttonStyle(GhostButtonStyle(compact: true))
+                    }
+                }
             }
         }
     }

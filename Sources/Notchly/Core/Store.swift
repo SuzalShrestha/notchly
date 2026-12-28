@@ -6,14 +6,27 @@ import SwiftUI
 enum AppPaths {
     static let isTestRun = ["--selftest", "--snapshot", "--pet-reel"].contains { CommandLine.arguments.contains($0) }
 
-    /// nil in a normal run.
+    /// The only bundle ID that may use the real data, preferences, agent hook files and updater.
+    static let releaseBundleID = "com.sujal.notchly"
+
+    /// nil in a normal run of the release app.
     static let sandbox: URL? = {
         if let dir = ProcessInfo.processInfo.environment["NOTCHLY_HOME"], !dir.isEmpty {
             return URL(fileURLWithPath: dir, isDirectory: true)
         }
-        guard isTestRun else { return nil }
-        return FileManager.default.temporaryDirectory.appendingPathComponent("notchly-test-\(getpid())", isDirectory: true)
+        if isTestRun {
+            return FileManager.default.temporaryDirectory.appendingPathComponent("notchly-test-\(getpid())", isDirectory: true)
+        }
+        return sandbox(forBundleID: Bundle.main.bundleIdentifier)
     }()
+
+    /// Any other copy (a dev bundle ID, or the bare debug binary with none) gets its own home even when it is
+    /// started without NOTCHLY_HOME, for example with `open`, which does not pass the environment.
+    static func sandbox(forBundleID id: String?) -> URL? {
+        guard id != releaseBundleID else { return nil }
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return support.appendingPathComponent("\(id ?? "notchly-debug")-home", isDirectory: true)
+    }
 
     /// The user's home, or the sandbox that stands in for it (agent hook files, AI usage logs).
     static var home: URL { sandbox ?? FileManager.default.homeDirectoryForCurrentUser }
@@ -71,7 +84,8 @@ final class Setting<Value: Codable & Equatable> {
 /// Small JSON file store in Application Support for feature data (tray, clipboard, todos, …).
 enum DataFile {
     static let folder: URL = {
-        let url = AppPaths.sandbox?.appendingPathComponent("Application Support/Notchly", isDirectory: true)
+        // Short inside a sandbox: the agent socket path must stay under the 104-byte Unix socket limit.
+        let url = AppPaths.sandbox?.appendingPathComponent("Data", isDirectory: true)
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
                 .appendingPathComponent("Notchly", isDirectory: true)
         let fm = FileManager.default

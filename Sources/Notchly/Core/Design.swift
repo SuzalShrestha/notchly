@@ -352,6 +352,52 @@ extension EmptyState where Action == EmptyView {
     }
 }
 
+/// Title row of a widget: symbol, name and an optional trailing value. One look for every widget.
+struct WidgetHeader: View {
+    let symbol: String
+    let title: String
+    var tint: Color = Theme.secondaryText
+    var trailing: String? = nil
+    var body: some View {
+        HStack(spacing: Space.s) {
+            Image(systemName: symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(tint).frame(width: 14)
+            Text(title).font(Theme.title(13)).foregroundStyle(.white).lineLimit(1)
+            Spacer(minLength: 0)
+            if let trailing { Text(trailing).font(Theme.caption).monospacedDigit().foregroundStyle(Theme.tertiaryText) }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Empty, waiting or failed state of a small widget: its header, one line, a hint and an optional next step.
+/// Left-aligned like the filled widget, so the card does not jump when content arrives.
+struct WidgetMessage<Action: View>: View {
+    let symbol: String
+    let title: String
+    let message: String
+    var hint: String? = nil
+    @ViewBuilder var action: Action
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            WidgetHeader(symbol: symbol, title: title)
+            Spacer(minLength: Space.xs)
+            Text(message).font(Theme.title(13)).foregroundStyle(.white.opacity(0.85)).lineLimit(2)
+            if let hint { Text(hint).font(Theme.caption).foregroundStyle(Theme.secondaryText).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
+            Spacer(minLength: Space.xs)
+            action
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .foregroundStyle(.white)
+    }
+}
+
+extension WidgetMessage where Action == EmptyView {
+    init(symbol: String, title: String, message: String, hint: String? = nil) {
+        self.init(symbol: symbol, title: title, message: message, hint: hint) { EmptyView() }
+    }
+}
+
 /// Colored status dot; `pulsing` adds a soft expanding ring (off under Reduce Motion).
 struct StatusDot: View {
     let color: Color

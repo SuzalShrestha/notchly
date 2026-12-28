@@ -134,7 +134,7 @@ private struct TopBarStatus: View {
         if b.hasBattery {
             HStack(spacing: 4) {
                 Text("\(b.percent)%").font(Theme.caption.weight(.semibold)).monospacedDigit()
-                    .contentTransition(.numericText()).animation(Motion.snappy, value: b.percent)
+                    .contentTransition(.numericText()).animation(Motion.respecting(Motion.snappy), value: b.percent)
                 Image(systemName: b.symbol)
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(b.isCharging ? Theme.green : (b.percent <= 20 ? .red : .white), .white.opacity(0.4))

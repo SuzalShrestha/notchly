@@ -104,6 +104,7 @@ final class PulseSampler {
     }
 
     nonisolated static func selfTest() {
+        precondition(MainActor.assumeIsolated { PulseWidget.rate(0) } == "0 KB/s")
         assert(usage(prev: (100, 1000), cur: (150, 1100)) == 0.5)
         assert(usage(prev: (5, 10), cur: (5, 10)) == 0)
         assert(UInt32(5) &- UInt32.max == 6)   // wrapped counter still gives the right delta
@@ -115,11 +116,8 @@ struct PulseWidget: View {
         let s = PulseSampler.shared
         let b = PowerMonitor.shared
         WidgetCard {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 5) {
-                    Image(systemName: "waveform.path.ecg").foregroundStyle(Theme.secondaryText)
-                    Text("Pulse").font(Theme.title(13))
-                }
+            VStack(alignment: .leading, spacing: Space.m) {
+                WidgetHeader(symbol: "waveform.path.ecg", title: "Pulse")
                 HStack(spacing: 0) {
                     PulseRing(label: "CPU", value: s.cpu, tint: Theme.blue)
                     Spacer(minLength: 2)
@@ -131,9 +129,16 @@ struct PulseWidget: View {
                         PulseRing(label: "DISK", value: s.diskUsed, tint: Theme.green)
                     }
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("↓ \(Self.rate(s.netIn))  ↑ \(Self.rate(s.netOut))")
-                    Text("\(Self.bytes(Double(s.diskFree))) free")
+                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    HStack(spacing: Space.m) {
+                        Label(Self.rate(s.netIn), systemImage: "arrow.down")
+                        Label(Self.rate(s.netOut), systemImage: "arrow.up")
+                    }
+                    .labelStyle(CompactLabelStyle())
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Network: \(Self.rate(s.netIn)) down, \(Self.rate(s.netOut)) up")
+                    Text("\(Self.bytes(Double(s.diskFree))) free on disk")
                 }
                 .font(Theme.caption).monospacedDigit().foregroundStyle(Theme.secondaryText).lineLimit(1).minimumScaleFactor(0.7)
             }
@@ -142,7 +147,14 @@ struct PulseWidget: View {
         .onDisappear { s.detach() }
     }
 
-    static func rate(_ bytesPerSecond: Double) -> String { bytes(bytesPerSecond) + "/s" }
+    /// Always in KB, MB or GB per second: "0 bytes/s" is long and jumps in width.
+    static func rate(_ bytesPerSecond: Double) -> String {
+        let f = ByteCountFormatter()
+        f.countStyle = .file
+        f.allowedUnits = [.useKB, .useMB, .useGB]
+        f.allowsNonnumericFormatting = false
+        return f.string(fromByteCount: Int64(max(bytesPerSecond, 0))) + "/s"
+    }
 
     static func bytes(_ n: Double) -> String {
         let f = ByteCountFormatter()
@@ -164,8 +176,18 @@ private struct PulseRing: View {
                 Text("\(Int((value * 100).rounded()))").font(.system(size: 10, weight: .semibold)).monospacedDigit()
             }
             .frame(width: 30, height: 30)
-            .animation(.easeInOut(duration: 0.6), value: value)
+            .animation(Motion.respecting(.easeInOut(duration: 0.6)), value: value)
             Text(label).font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.tertiaryText)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue("\(Int((value * 100).rounded())) percent")
+    }
+}
+
+/// Icon and text close together, for small readouts.
+struct CompactLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Space.xxs) { configuration.icon.font(.system(size: 8, weight: .bold)); configuration.title }
     }
 }

@@ -180,12 +180,8 @@ struct AIUsageWidget: View {
         let store = AIUsageStore.shared
         WidgetCard {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 5) {
-                    Image(systemName: "sparkles").foregroundStyle(Theme.secondaryText)
-                    Text("AI Usage").font(Theme.title(13))
-                    Spacer(minLength: 0)
-                    if store.detected.count > 1 { Text("\(store.detected.count)").font(Theme.caption).foregroundStyle(Theme.tertiaryText) }
-                }
+                WidgetHeader(symbol: "sparkles", title: "AI Usage",
+                             trailing: store.detected.count > 1 ? "\(store.detected.count) tools" : nil)
                 if let s = store.current {
                     let t = s.tokenCost
                     let avg = Double(t.last30DaysTokens) / 30
@@ -198,6 +194,9 @@ struct AIUsageWidget: View {
                             Text(AIUsageStore.compact(t.todayTokens)).font(Theme.title(12)).monospacedDigit().minimumScaleFactor(0.6)
                         }
                         .frame(width: 50, height: 50)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Tokens today")
+                        .accessibilityValue("\(AIUsageStore.compact(t.todayTokens)), compared with your daily average")
                         VStack(alignment: .leading, spacing: 4) {
                             Image(systemName: s.provider.symbol)
                                 .font(.system(size: 13, weight: .bold)).foregroundStyle(s.provider.tint)
@@ -209,14 +208,16 @@ struct AIUsageWidget: View {
                         .font(Theme.caption).foregroundStyle(Theme.secondaryText).lineLimit(2)
                 } else {
                     Spacer(minLength: 0)
-                    Text(store.statuses.isEmpty ? "Reading transcripts…" : "No Claude Code or Codex history found")
-                        .font(Theme.caption).foregroundStyle(Theme.tertiaryText)
+                    Text(store.statuses.isEmpty ? "Reading logs…" : "No usage yet").font(Theme.title(13)).foregroundStyle(.white.opacity(0.85))
+                    Text("Counts tokens from local Claude Code and Codex logs. Nothing is uploaded.")
+                        .font(Theme.caption).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                 }
             }
         }
         .contentShape(Rectangle())
         .onTapGesture { store.cycle() }
+        .accessibilityAction(named: "Show next tool") { store.cycle() }
         .onAppear { store.startIfNeeded() }
     }
 }

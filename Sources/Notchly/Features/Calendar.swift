@@ -68,6 +68,20 @@ struct Meeting: Identifiable {
     let service: VideoConferenceService?
     let joinURL: URL?
 
+    init(id: String, title: String, start: Date, end: Date, isAllDay: Bool = false, color: Color,
+         location: String? = nil, service: VideoConferenceService? = nil, joinURL: URL? = nil) {
+        self.id = id; self.title = title; self.start = start; self.end = end; self.isAllDay = isAllDay
+        self.color = color; self.location = location; self.service = service; self.joinURL = joinURL
+    }
+
+    /// Happening now, or the minutes until it starts (nil when it is over or more than an hour away).
+    func timing(at now: Date) -> String? {
+        if isAllDay || end <= now { return nil }
+        if start <= now { return "Now" }
+        let mins = Int((start.timeIntervalSince(now) / 60).rounded(.up))
+        return mins <= 60 ? "in \(mins) min" : nil
+    }
+
     init(_ e: EKEvent) {
         // Recurring occurrences share an identifier; add the start time.
         id = (e.eventIdentifier ?? UUID().uuidString) + "@\(e.startDate.timeIntervalSince1970)"
@@ -89,7 +103,23 @@ final class CalendarService {
     let store = EKEventStore()
     private(set) var status = EKEventStore.authorizationStatus(for: .event)
     private(set) var events: [Meeting] = []
-    var authorized: Bool { status == .fullAccess }
+    var authorized: Bool { status == .fullAccess || demo }
+    /// `--snapshot` only: sample events, so the snapshot shows the real agenda layout without calendar access.
+    @ObservationIgnored private var demo = false
+
+    func seedDemo() {
+        demo = true
+        let cal = Calendar.current, now = Date()
+        precondition(Meeting(id: "t", title: "", start: now.addingTimeInterval(-60), end: now.addingTimeInterval(60), color: .blue).timing(at: now) == "Now")
+        func at(_ h: Int, _ m: Int) -> Date { cal.date(bySettingHour: h, minute: m, second: 0, of: now)! }
+        events = [
+            Meeting(id: "d1", title: "Design review", start: now.addingTimeInterval(-600), end: now.addingTimeInterval(1800), color: .purple,
+                    service: .zoom, joinURL: URL(string: "https://zoom.us/j/1")),
+            Meeting(id: "d2", title: "Lunch with Sam", start: now.addingTimeInterval(1500), end: now.addingTimeInterval(4500), color: .orange,
+                    location: "Corner Café"),
+            Meeting(id: "d3", title: "Release planning", start: at(23, 0), end: at(23, 30), color: .blue),
+        ]
+    }
 
     func start() {
         NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { _ in
@@ -194,6 +224,12 @@ enum CalendarFeature {
     }
 
     static func selfTest() {
+        let tm = Date(timeIntervalSince1970: 1_800_000_000)
+        func m(_ a: Double, _ b: Double, allDay: Bool = false) -> Meeting {
+            Meeting(id: "t", title: "t", start: tm.addingTimeInterval(a), end: tm.addingTimeInterval(b), isAllDay: allDay, color: .blue)
+        }
+        precondition(m(-60, 60).timing(at: tm) == "Now" && m(600, 900).timing(at: tm) == "in 10 min" && m(59, 900).timing(at: tm) == "in 1 min")
+        precondition(m(4000, 5000).timing(at: tm) == nil && m(-600, -60).timing(at: tm) == nil && m(-60, 60, allDay: true).timing(at: tm) == nil)
         let zoom = VideoConferenceService.detect(in: [nil, "Room 4", "Join: https://us02web.zoom.us/j/123?pwd=x thanks"])
         precondition(zoom?.0 == .zoom && zoom?.1.host == "us02web.zoom.us")
         precondition(VideoConferenceService.detect(in: ["https://meet.google.com/abc-defg-hij"])?.0 == .googleMeet)
@@ -224,28 +260,42 @@ struct CalendarTabView: View {
             CalendarAccessView()
         } else {
             let events = svc.events(on: day)
-            HStack(spacing: 10) {
+            let isToday = Calendar.current.isDateInToday(day)
+            HStack(spacing: Space.m) {
                 WidgetCard {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text(day.formatted(.dateTime.month(.wide).year())).font(Theme.title(15))
-                            Spacer()
-                            RoundButton(symbol: composing ? "xmark" : "plus", size: 26, label: composing ? "Cancel new event" : "New event") { withAnimation(Motion.snappy) { composing.toggle() } }
+                    VStack(alignment: .leading, spacing: Space.m) {
+                        HStack(spacing: Space.s) {
+                            Text(day.formatted(.dateTime.month(.wide).year())).font(Theme.title(15)).foregroundStyle(.white)
+                                .accessibilityAddTraits(.isHeader)
+                            Spacer(minLength: 0)
+                            if !isToday {
+                                Button("Today") { withAnimation(Motion.respecting(Motion.snappy)) { day = Calendar.current.startOfDay(for: .now) } }
+                                    .buttonStyle(GhostButtonStyle(compact: true))
+                                    .transition(.opacity)
+                            }
+                            RoundButton(symbol: composing ? "xmark" : "plus", size: 26, label: composing ? "Cancel new event" : "New event") {
+                                withAnimation(Motion.respecting(Motion.snappy)) { composing.toggle() }
+                            }
                         }
                         DayStrip(selection: $day)
                         Spacer(minLength: 0)
-                        Text(summary(events.count)).font(Theme.caption).foregroundStyle(Theme.tertiaryText)
+                        Text(summary(events.count)).font(Theme.caption).foregroundStyle(Theme.secondaryText)
                     }
                 }
                 .frame(width: 270)
                 WidgetCard {
                     if composing {
-                        EventComposer(day: day) { withAnimation(Motion.snappy) { composing = false } }
+                        EventComposer(day: day) { withAnimation(Motion.respecting(Motion.snappy)) { composing = false } }
                     } else if events.isEmpty {
-                        EmptyState(symbol: "calendar", title: "No events", subtitle: "Nothing scheduled for this day.")
+                        EmptyState(symbol: "calendar", title: "Nothing scheduled", subtitle: isToday ? "Your day is free." : "This day is free.") {
+                            Button("New Event") { withAnimation(Motion.respecting(Motion.snappy)) { composing = true } }
+                                .buttonStyle(GhostButtonStyle(compact: true))
+                        }
                     } else {
-                        ScrollView(showsIndicators: false) {
-                            VStack(spacing: 8) { ForEach(events) { AgendaRow(meeting: $0) } }
+                        TimelineView(.periodic(from: .now, by: 30)) { ctx in
+                            ScrollView(showsIndicators: false) {
+                                VStack(spacing: Space.s) { ForEach(events) { AgendaRow(meeting: $0, now: ctx.date) } }
+                            }
                         }
                     }
                 }
@@ -269,18 +319,24 @@ private struct DayStrip: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 0) {
                     ForEach(days, id: \.self) { d in
-                        DayCell(day: d, selected: d == selection, count: CalendarService.shared.events(on: d).count)
-                            .id(d)
-                            .onTapGesture { withAnimation(Motion.snappy) { selection = d } }
+                        let count = CalendarService.shared.events(on: d).count
+                        Button { withAnimation(Motion.respecting(Motion.snappy)) { selection = d } } label: {
+                            DayCell(day: d, selected: d == selection, count: count)
+                        }
+                        .buttonStyle(PressableStyle())
+                        .id(d)
+                        .accessibilityLabel(d.formatted(.dateTime.weekday(.wide).day().month(.wide)))
+                        .accessibilityValue(count == 0 ? "no events" : "\(count) event\(count == 1 ? "" : "s")")
+                        .accessibilityAddTraits(d == selection ? .isSelected : [])
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, Space.xl)
             }
-            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14),
-                                         .init(color: .black, location: 0.86), .init(color: .clear, location: 1)],
+            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12),
+                                         .init(color: .black, location: 0.88), .init(color: .clear, location: 1)],
                                  startPoint: .leading, endPoint: .trailing))
             .onAppear { proxy.scrollTo(selection, anchor: .center) }
-            .onChange(of: selection) { _, d in withAnimation(Motion.snappy) { proxy.scrollTo(d, anchor: .center) } }
+            .onChange(of: selection) { _, d in withAnimation(Motion.respecting(Motion.snappy)) { proxy.scrollTo(d, anchor: .center) } }
         }
     }
 }
@@ -293,46 +349,61 @@ private struct DayCell: View {
         let cal = Calendar.current
         let weekend = cal.isDateInWeekend(day)
         let today = cal.isDateInToday(day)
-        VStack(spacing: 3) {
+        VStack(spacing: Space.xs) {
             Text(day.formatted(.dateTime.weekday(.narrow)))
                 .font(.system(size: 10, weight: .bold))
                 .foregroundStyle(weekend ? Theme.weekendPink : Theme.tertiaryText)
             Text("\(cal.component(.day, from: day))")
-                .font(.system(size: selected ? 26 : 18, weight: .bold, design: .rounded))
-                .foregroundStyle(selected ? Theme.blue : today ? Theme.blue.opacity(0.6) : weekend ? Theme.weekendPink : .white)
-                .frame(height: 30)
+                .font(Theme.rounded(16, weight: .bold)).monospacedDigit()
+                .foregroundStyle(selected ? .white : today ? Theme.blue : weekend ? Theme.weekendPink : .white.opacity(0.9))
+                .frame(width: 30, height: 30)
+                .background { if selected { Circle().fill(Theme.blue) } else if today { Circle().strokeBorder(Theme.blue.opacity(0.7), lineWidth: 1.5) } }
             HStack(spacing: 3) {
-                ForEach(0..<min(count, 3), id: \.self) { _ in Circle().fill(Theme.blue).frame(width: 5, height: 5) }
+                ForEach(0..<min(count, 3), id: \.self) { _ in Circle().fill(selected ? .white.opacity(0.8) : Theme.blue).frame(width: 4, height: 4) }
             }
-            .frame(height: 5)
+            .frame(height: 4)
         }
-        .frame(width: 36)
+        .frame(width: 38)
         .contentShape(Rectangle())
     }
 }
 
 private struct AgendaRow: View {
     let meeting: Meeting
+    let now: Date
     var body: some View {
         let m = meeting
-        HStack(spacing: 10) {
+        let timing = m.timing(at: now)
+        HStack(spacing: Space.m) {
             VStack(alignment: .trailing, spacing: 1) {
-                Text(m.isAllDay ? "all-day" : m.start.formatted(date: .omitted, time: .shortened)).font(Theme.caption.weight(.semibold))
+                Text(m.isAllDay ? "All day" : m.start.formatted(date: .omitted, time: .shortened)).font(Theme.caption.weight(.semibold))
                 if !m.isAllDay {
                     Text(m.end.formatted(date: .omitted, time: .shortened)).font(.system(size: 10, weight: .medium)).foregroundStyle(Theme.tertiaryText)
                 }
             }
             .frame(width: 62, alignment: .trailing)
-            RoundedRectangle(cornerRadius: 1.5).fill(m.color).frame(width: 3)
+            Capsule().fill(m.color).frame(width: 3)
             VStack(alignment: .leading, spacing: 1) {
-                Text(m.title).font(Theme.body.weight(.semibold)).lineLimit(1)
-                if let loc = m.location { Text(loc).font(Theme.caption).foregroundStyle(Theme.tertiaryText).lineLimit(1) }
+                HStack(spacing: Space.s) {
+                    Text(m.title).font(Theme.body.weight(.semibold)).lineLimit(1)
+                    if let timing {
+                        Text(timing).font(Theme.micro).foregroundStyle(timing == "Now" ? .black : Theme.blue)
+                            .padding(.horizontal, Space.s).padding(.vertical, 2)
+                            .background(timing == "Now" ? AnyShapeStyle(Theme.blue) : AnyShapeStyle(Theme.blue.opacity(0.18)), in: Capsule())
+                    }
+                }
+                if let loc = m.location { Text(loc).font(Theme.caption).foregroundStyle(Theme.secondaryText).lineLimit(1) }
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.xs)
             if let url = m.joinURL, let service = m.service { JoinButton(url: url, service: service) }
         }
-        .frame(height: 32)
-        .opacity(m.end < .now ? 0.45 : 1)
+        .padding(.horizontal, Space.s).padding(.vertical, Space.xs)
+        .frame(minHeight: 36)
+        .background(timing == "Now" ? Theme.blue.opacity(0.10) : .clear, in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
+        .opacity(m.end < now ? 0.45 : 1)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel([m.title, m.isAllDay ? "all day" : "\(m.start.formatted(date: .omitted, time: .shortened)) to \(m.end.formatted(date: .omitted, time: .shortened))",
+                             timing, m.location].compactMap { $0 }.joined(separator: ", "))
     }
 }
 
@@ -343,6 +414,7 @@ private struct JoinButton: View {
         Button { NSWorkspace.shared.open(url) } label: { Chip(title: "Join", symbol: "video.fill", fill: Theme.blue) }
             .buttonStyle(PressableStyle())
             .help("Join \(service.title) meeting")
+            .accessibilityLabel("Join \(service.title) meeting")
     }
 }
 

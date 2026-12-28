@@ -1,0 +1,10 @@
+# Does UserDefaults(suiteName: <absolute path>) read the app's own domain? (review finding 1)
+Throwaway bundle com.notchlyprobe.throwaway; `defaults write com.notchlyprobe.throwaway probeKey fromAppDomain`;
+the bundle reads probeKey through UserDefaults(suiteName: "/tmp/udprobe/prefs/notchly").
+  bundle: com.notchlyprobe.throwaway
+  suite reads app-domain key: nil
+  suite reads global-domain key AppleLocale present: true
+  standard reads it: fromAppDomain
+Result: a path suite searches its own file and the global domain, not the app's domain. So --snapshot inside the
+release bundle (com.sujal.notchly) does not read the owner's preferences. The throwaway domain and plist were deleted.
+The real com.sujal.notchly domain was not used.

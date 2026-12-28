@@ -1,0 +1,15 @@
+# Live full-screen detection (review finding 2), 2026-12-28T14:31:48Z, built-in display 1800x1169 pt, notch 38 pt
+# A probe app put its own window in a full-screen Space for ~5 s (fsprobe), then left it.
+# 'wide' = normal-level windows wider than 1000 pt. The owner's zoomed windows (0,39,1800,1130) in the normal Space
+# have the same frame as a full-screen window; the desktop window decides.
+check (0.0, 0.0, 1800.0, 1169.0) inset 38.0 desktops [(0.0, 0.0, 1800.0, 1169.0), (0.0, 0.0, 1800.0, 1169.0)] wide [(0.0, 39.0, 1800.0, 1130.0), (0.0, 39.0, 1800.0, 1130.0)] -> false
+check (0.0, 0.0, 1800.0, 1169.0) inset 38.0 desktops [(0.0, 0.0, 1800.0, 1169.0), (0.0, 0.0, 1800.0, 1169.0)] wide [(0.0, 39.0, 1800.0, 1130.0), (0.0, 39.0, 1800.0, 1130.0)] -> false
+check (0.0, 0.0, 1800.0, 1169.0) inset 38.0 desktops [(0.0, 0.0, 1800.0, 1169.0), (0.0, 0.0, 1800.0, 1169.0)] wide [(0.0, 39.0, 1800.0, 1130.0), (0.0, 39.0, 1800.0, 1130.0)] -> false
+check (0.0, 0.0, 1800.0, 1169.0) inset 38.0 desktops [] wide [(0.0, 39.0, 1800.0, 32.0), (0.0, 39.0, 1800.0, 1130.0)] -> true
+fullscreen display 1: true
+check (0.0, 0.0, 1800.0, 1169.0) inset 38.0 desktops [] wide [(0.0, 39.0, 1800.0, 32.0), (0.0, 39.0, 1800.0, 1130.0)] -> true
+check (0.0, 0.0, 1800.0, 1169.0) inset 38.0 desktops [(0.0, 0.0, 1800.0, 1169.0)] wide [(0.0, 0.0, 1800.0, 1169.0), (0.0, 39.0, 1800.0, 1130.0), (0.0, 39.0, 1800.0, 1130.0)] -> false
+fullscreen display 1: false
+check (0.0, 0.0, 1800.0, 1169.0) inset 38.0 desktops [(0.0, 0.0, 1800.0, 1169.0), (0.0, 0.0, 1800.0, 1169.0)] wide [(0.0, 39.0, 1800.0, 1130.0), (0.0, 39.0, 1800.0, 1130.0)] -> false
+check (0.0, 0.0, 1800.0, 1169.0) inset 38.0 desktops [(0.0, 0.0, 1800.0, 1169.0), (0.0, 0.0, 1800.0, 1169.0)] wide [(0.0, 39.0, 1800.0, 1130.0), (0.0, 39.0, 1800.0, 1130.0)] -> false
+check (0.0, 0.0, 1800.0, 1169.0) inset 38.0 desktops [(0.0, 0.0, 1800.0, 1169.0), (0.0, 0.0, 1800.0, 1169.0)] wide [(0.0, 39.0, 1800.0, 1130.0), (0.0, 39.0, 1800.0, 1130.0)] -> false
