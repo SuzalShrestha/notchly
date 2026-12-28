@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Model (same field names as NotchNook's to-do data)
+// MARK: - Model
 
 struct TodoItem: Codable, Identifiable, Equatable {
     var taskUUID = UUID()

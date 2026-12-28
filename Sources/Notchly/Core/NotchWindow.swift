@@ -125,7 +125,7 @@ enum NotchGeometry {
     }
 }
 
-/// One notch per screen (WindowsManager.DisplayKit in the original).
+/// One notch per screen.
 @MainActor
 final class NotchController {
     static let windowSize = CGSize(width: 960, height: 420)

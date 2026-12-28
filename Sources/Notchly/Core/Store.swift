@@ -29,8 +29,7 @@ enum AppPaths {
     }
 }
 
-/// One JSON-encoded UserDefaults key per settings struct — same pattern as NotchNook
-/// (`generalSettings`, `clipboardSettings`, …). A decode failure falls back to the default.
+/// One JSON-encoded preferences key per settings struct. A decode failure falls back to the default.
 @MainActor @Observable
 final class Setting<Value: Codable & Equatable> {
     var value: Value { didSet { if value != oldValue { save() } } }
@@ -107,11 +106,11 @@ enum DataFile {
     }
 }
 
-// MARK: - General settings (subset of NotchNook GeneralSettings, same key names)
+// MARK: - General settings
 
 enum NotchOpenSpeed: String, Codable, CaseIterable {
     case standard, slower, slowest
-    var multiplier: Double { switch self { case .standard: 1; case .slower: 0.8; case .slowest: 0.65 } }
+    var multiplier: Double { switch self { case .standard: 1; case .slower: 0.75; case .slowest: 0.55 } }
 }
 
 enum NavigationDockStyle: String, Codable, CaseIterable { case compact, icons, dots }
@@ -124,11 +123,11 @@ struct GeneralSettings: Codable, Equatable {
     var displaySelection: DisplaySelection = .all
     var notchOpenSpeed: NotchOpenSpeed = .standard
     var navigationDockStyle: NavigationDockStyle = .compact
-    var contentPadding: Double = 12
+    var contentPadding: Double = 14          // Theme.contentPadding
     var notchWidthFineTune: Double = 0
     var notchHeightFineTune: Double = 0
-    var handleWidth: Double = 184            // handleSize = [184, 8]
-    var handleHeight: Double = 8
+    var handleWidth: Double = 200            // a little wider than a camera housing, easy to find
+    var handleHeight: Double = 6             // Space.s: visible, but thin enough to stay out of the way
     var preventUnhoverCloseWhenTyping = true
     var hoverOpenDelay: Double = 0.05
     var navigationShortcutsEnabled = true
@@ -149,7 +148,6 @@ enum Settings {
 /// A closed-notch activity: content on each side of the camera housing.
 struct LiveActivity: Identifiable {
     enum Kind: String, CaseIterable, Codable {
-        // Same case names as NotchNook's LiveActivity enum (subset).
         case hud, media, timerRunning, timerExpired, agentWorking, agentAlert, batteryVisualizer, fileDownloading, tray, calendar
         var title: String {
             switch self {

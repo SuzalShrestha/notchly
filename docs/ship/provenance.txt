@@ -1,0 +1,187 @@
+# Provenance check 2026-12-28T14:32:17Z at 0dafb84. Only this repo, its history and its build were read; the research and tools folders were not opened.
+
+$ git ls-files | grep -viE "\.(swift|md|sh|yml|plist|entitlements|txt|csv|py)$|^LICENSE$|^Package"
+.gitignore
+docs/.nojekyll
+docs/img/launch-poster.jpg
+docs/img/open-nook.png
+docs/index.html
+docs/ship/screens/live-open-nook-builtin.png
+docs/ship/screens/live-settings-general.png
+docs/ship/snapshots/closed-activity.png
+docs/ship/snapshots/closed-agent-alert.png
+docs/ship/snapshots/closed-notchless.png
+docs/ship/snapshots/closed.png
+docs/ship/snapshots/onboarding-1.png
+docs/ship/snapshots/onboarding-2.png
+docs/ship/snapshots/onboarding-3.png
+docs/ship/snapshots/onboarding-4.png
+docs/ship/snapshots/onboarding-5.png
+docs/ship/snapshots/open-agents-focus.png
+docs/ship/snapshots/open-agents-grid.png
+docs/ship/snapshots/open-agents.png
+docs/ship/snapshots/open-calendar.png
+docs/ship/snapshots/open-clipboard.png
+docs/ship/snapshots/open-music.png
+docs/ship/snapshots/open-nook.png
+docs/ship/snapshots/open-prompter.png
+docs/ship/snapshots/open-tray.png
+docs/ship/snapshots/pet-acts.png
+docs/ship/snapshots/pet-moods.png
+docs/ship/snapshots/settings-about.png
+docs/ship/snapshots/settings-agents.png
+docs/ship/snapshots/settings-calendar.png
+docs/ship/snapshots/settings-clipboard.png
+docs/ship/snapshots/settings-general.png
+docs/ship/snapshots/settings-liveActivities.png
+docs/ship/snapshots/settings-music.png
+docs/ship/snapshots/settings-nook.png
+docs/ship/snapshots/settings-prompter.png
+docs/ship/snapshots/settings-shortcuts.png
+docs/ship/snapshots/settings-tray.png
+docs/ship/snapshots/widget-activity.png
+docs/ship/snapshots/widget-aiUsage.png
+docs/ship/snapshots/widget-calendar.png
+docs/ship/snapshots/widget-clipboard.png
+docs/ship/snapshots/widget-media.png
+docs/ship/snapshots/widget-mirror.png
+docs/ship/snapshots/widget-notes.png
+docs/ship/snapshots/widget-pulse.png
+docs/ship/snapshots/widget-quickApps.png
+docs/ship/snapshots/widget-shortcuts.png
+docs/ship/snapshots/widget-timer.png
+docs/ship/snapshots/widget-todoList.png
+docs/ship/snapshots/widget-tray.png
+docs/ship/snapshots/widget-volume.png
+docs/ship/snapshots/widget-weather.png
+docs/video/notchly-launch.mp4
+
+$ find build/Notchly.app -type f
+build/Notchly.app/Contents/Info.plist
+build/Notchly.app/Contents/_CodeSignature/CodeResources
+build/Notchly.app/Contents/MacOS/Notchly
+
+$ git ls-files | grep -iE "\.(car|caf|aiff|wav|mp3|ttf|otf|json|lottie|riv|metal|glsl)$"
+(none)
+
+$ git grep -niE "notchnook|lo\.cafe|disassembl|measured|extracted|Assets\.car|in the original|the original|binary|field metadata|symbol" -- Sources Info.plist Notchly.entitlements make-app.sh verify.sh
+Sources/Notchly/Core/App.swift:12:        // LSUIElement agent, like NotchNook. `--dock` runs as a regular app so UI-testing tools can see it.
+Sources/Notchly/Core/App.swift:82:        item.button?.image = NSImage(systemSymbolName: "rectangle.topthird.inset.filled", accessibilityDescription: "Notchly")
+Sources/Notchly/Core/App.swift:154:    /// the onboarding illustrations) go on drawing at 30 fps where nobody can see them, which measured about
+Sources/Notchly/Core/App.swift:176:    // MARK: Navigation shortcuts ⌘⌃1…7 (NotchNook: modifiers = 9 → command + control, inferred)
+Sources/Notchly/Core/Design.swift:3:// Design tokens measured from NotchNook (README › "Design values measured from NotchNook").
+Sources/Notchly/Core/Design.swift:14:    // Named colors from Assets.car (Display P3).
+Sources/Notchly/Core/Design.swift:77:// Springs measured from NotchNook's NotchView.openAnimation / closeAnimation.
+Sources/Notchly/Core/Design.swift:126:/// Path and radii match NotchShape.path(in:) in the app binary and the website's notch module
+Sources/Notchly/Core/Design.swift:209:    /// VoiceOver name; without one, a name is made from the symbol.
+Sources/Notchly/Core/Design.swift:217:        switch symbol {
+Sources/Notchly/Core/Design.swift:229:        default: symbol.split(separator: ".").first.map { $0.capitalized } ?? symbol
+Sources/Notchly/Core/Design.swift:234:        let name = label ?? Self.spokenName(symbol)
+Sources/Notchly/Core/Design.swift:272:/// Scale-down press feedback (ShrinkOnClick in the original).
+Sources/Notchly/Core/Design.swift:355:/// Title row of a widget: symbol, name and an optional trailing value. One look for every widget.
+Sources/Notchly/Core/Design.swift:495:// MARK: - Settings window components (NotchNookSettingsCard / Row)
+Sources/Notchly/Core/NotchModel.swift:3:/// Open-notch destinations (NotchNookState.NotchMode minus closed/dragging/terminal).
+Sources/Notchly/Core/NotchModel.swift:32:    /// Navigation shortcut digit, same order as NotchNook's navigationShortcutsSettings.
+Sources/Notchly/Core/NotchModel.swift:57:/// Per-screen notch state (NotchViewModel + NotchNookState in the original).
+Sources/Notchly/Core/NotchWindow.swift:111:        // Notched display: the full-screen window starts below the camera housing (measured: 0,39 on a 38 pt notch).
+Sources/Notchly/Core/NotchWindow.swift:128:/// One notch per screen (WindowsManager.DisplayKit in the original).
+Sources/Notchly/Core/SettingsWindow.swift:4:/// Settings sections (subset of NotchNookSettingsSection, same order).
+Sources/Notchly/Core/SettingsWindow.swift:303:                    Text("Free and open source under the MIT license. An independent project, not affiliated with NotchNook or lo.cafe.")
+Sources/Notchly/Core/Store.swift:23:    /// Any other copy (a dev bundle ID, or the bare debug binary with none) gets its own home even when it is
+Sources/Notchly/Core/Store.swift:47:/// One JSON-encoded UserDefaults key per settings struct — same pattern as NotchNook
+Sources/Notchly/Core/Store.swift:128:// MARK: - General settings (subset of NotchNook GeneralSettings, same key names)
+Sources/Notchly/Core/Store.swift:170:        // Same case names as NotchNook's LiveActivity enum (subset).
+Sources/Notchly/Features/Agents.swift:3:// MARK: - Model (same case names as NotchNook's AgentPhase / AgentStep.Kind / AgentStep.State)
+Sources/Notchly/Features/Calendar.swift:4:// MARK: - Settings (same key names as NotchNook)
+Sources/Notchly/Features/Clipboard.swift:4:// Clipboard history (ClipboardStore / ClipboardItem / ClipboardSettings in the original) + the Notes widget.
+Sources/Notchly/Features/Clipboard.swift:34:// NotchNook's default retention is unknown; `.month` is a guess.
+Sources/Notchly/Features/Clipboard.swift:404:/// Small leading glyph for an item: color swatch, image thumbnail, file icon or kind symbol.
+Sources/Notchly/Features/Media.swift:6:// MARK: - Settings (same key names as NotchNook)
+Sources/Notchly/Features/Media.swift:8:/// Same cases as NotchNook's MediaSource. `systemWide` here means "whichever player is active".
+Sources/Notchly/Features/Media.swift:122:// ponytail: Apple Music and Spotify only, polled through AppleScript once per second. The original reaches
+Sources/Notchly/Features/Media.swift:639:/// ponytail: fake level bars (sine mix), not real audio. The original taps the output with a CoreAudio process tap.
+Sources/Notchly/Features/Media.swift:751:        // ponytail: shown next to the system volume OSD, not instead of it (the original swallows media keys).
+Sources/Notchly/Features/Nook.swift:51:/// Same case names as NotchNook's NookWidget enum.
+Sources/Notchly/Features/Pet.swift:523:        // Props and effects, unmirrored so text and symbols read the right way round.
+Sources/Notchly/Features/Pet.swift:654:    /// An SF Symbol on a dark disc (so it reads over the body), scaled to fit `size`.
+Sources/Notchly/Features/Timer.swift:3:// MARK: - Model (same field names as NotchNook's TimerEntry / PomodoroSettings)
+Sources/Notchly/Features/Timer.swift:6:    var focusMinutes = 10                 // NotchNook pomodoroSettings default
+Sources/Notchly/Features/Timer.swift:15:    var expirySound = "Glass"             // NSSound name (the original bundles its own sounds)
+Sources/Notchly/Features/Todo.swift:3:// MARK: - Model (same field names as NotchNook's to-do data)
+Sources/Notchly/Features/Tray.swift:5:// Session-persistent file shelf (Tray / TrayFileRecord in the original).
+Sources/Notchly/Features/Weather.swift:4:// MARK: - Model (same names as NotchNook's WeatherStore / WeatherSnapshot)
+Sources/Notchly/Features/Weather.swift:230:        for (code, (cond, symbol)) in wmo {
+Sources/Notchly/Features/Weather.swift:234:            precondition(NSImage(systemSymbolName: symbol, accessibilityDescription: nil) != nil, "symbol \(symbol)")
+make-app.sh:13:# A failed build must not package an older binary left in .build/release.
+
+$ git grep -nE "0x[0-9a-fA-F]{6,}" -- Sources   (addresses or offsets; colours are 0xRRGGBB)
+Sources/Notchly/Core/App.swift:192:                                             EventHotKeyID(signature: OSType(0x4E4F5443), id: UInt32(digit)), GetApplicationEventTarget(), 0, &ref)
+
+$ git log --all --format="%h %ad %s" --date=short -G "NotchNook|Assets\.car|disassembl|measured from|in the original|NotchShape.path" -- Sources docs README.md
+b7069b9 2026-12-28 Release placement: build-time release marker; a release outside Applications asks to move
+31121a5 2026-12-28 orca checkpoint ref=refs/orca/checkpoints/3d54e7761b1548178db3ab9b/turn-f2687140489a105eaeeb
+e433f56 2026-12-28 orca checkpoint ref=refs/orca/checkpoints/3d54e7761b1548178db3ab9b/turn-9bcbf0a932c8d0a931e0
+01abf14 2026-12-28 Ship docs: feature matrix, test cases, proof files, README/CHANGELOG/site
+9ae5aa5 2026-11-19 Pro: free tier plus a Polar license key that unlocks premium features
+52dcf6f 2026-10-31 Docs, website and repo hygiene; first-launch welcome
+fd6813c 2026-10-31 Fix hotkeys, build script and settings; add update check and About pane
+f8a47a3 2026-10-31 Notchly 1.0.0: open-source notch app and website
+
+$ git log --all --diff-filter=A --format="%h" --name-only -- "*.png" "*.jpg" "*.mp4" "*.car" "*.caf" "*.wav" "*.ttf" "*.otf" "*.json"
+commit 01abf14 2026-12-28
+commit bf3f6d7 2026-11-01
+docs/img/launch-poster.jpg
+docs/video/notchly-launch.mp4
+commit f8a47a3 2026-10-31
+docs/img/open-nook.png
+
+$ find build/Notchly.app -type f   (the built bundle)
+build/Notchly.app/Contents/Info.plist
+build/Notchly.app/Contents/_CodeSignature/CodeResources
+build/Notchly.app/Contents/MacOS/Notchly
+
+# FINDINGS (status: copied / derived from the research / no evidence of copying / unconfirmed)
+Method: only this repository, its Git history and its build were read. The research and tools folders were not opened,
+so "derived" rests on the code's own comments and the README table, which say the values came from NotchNook's binary,
+Assets.car or settings.
+
+1. Notch path and radii (Design.swift NotchShape, k = 0.62 cubic, bottom 11->40 pt, ears 5->24 pt; docs/index.html
+   notch script). Comments: "match NotchShape.path(in:) in the app binary". Status: derived. REPLACED: own quadratic path;
+   radii from the housing height and the Radius scale; the website script ports the new shape.
+2. Open/close springs 0.48/0.88 and 0.40/0.95, Reduce Motion 0.2 s (Design.swift Motion). Comment: "measured from
+   NotchNook's NotchView.openAnimation". Status: derived. REPLACED: 0.42/0.8 and 0.34/1.0, Reduce Motion 0.18 s.
+3. Colours noteBG, selected, weekendPink, lightYellow (Design.swift). Comment: "Named colors from Assets.car". Status:
+   derived. REPLACED: greys 0.09/0.13 and system pink/yellow.
+4. widgetRadius 22, contentPadding 12, handle 184x8 (Design.swift, Store.swift). Comments cite generalSettings defaults.
+   Status: derived. REPLACED: 20, 14, 200x6.
+5. Open-speed multipliers 0.8/0.65 (Store.swift). Status: derived (README table). REPLACED: 0.75/0.55.
+6. Tab content sizes "inferred from widget mock proportions" (NotchModel.swift). Status: derived. REPLACED: own sizes
+   on an 8 pt grid.
+7. Nook widget widths "NookGrid.Size; media default is 5 x 2" (Nook.swift). Status: derived. REPLACED: media 5.5,
+   mirror 2.5 units; the other widths are small whole numbers of our own grid (unconfirmed whether they matched).
+8. Pomodoro default 10 min "NotchNook pomodoroSettings default" (Timer.swift). Status: derived. REPLACED: 25 min.
+9. Comments naming NotchNook types (NotchNookState, NotchViewModel, WindowsManager.DisplayKit, ShrinkOnClick,
+   NavigationDockSurface, NotchNookSettingsCard, ClipboardStore, TrayFileRecord, AgentPhase ...). Status: derived
+   names in comments. REPLACED: comments rewritten without them.
+10. Stored names: settings keys (generalSettings, clipboardSettings, mediaWidgetSettings, nookSettings, ...), the
+   JSON field names inside them (alwaysOpenNotchOnHover, preventUnhoverCloseWhenTyping, ...), and enum raw values
+   (NookWidget, LiveActivity.Kind, NotchMode, MediaSource, AgentPhase ...). Comments say "same key names / case
+   names as NotchNook". Status: derived. NOT REPLACED: they are the stored format of every existing install;
+   renaming them without a per-field migration resets users' settings. Owner decision: approve a migration
+   (read old keys once, write new keys, keep the old ones for downgrade).
+11. Navigation shortcuts Control-Command 1-7 and the tab order (App.swift; comment said "modifiers = 9 inferred").
+   Status: derived (inferred). NOT REPLACED: shipped, documented behaviour users rely on; owner decision.
+12. README "Design values measured from NotchNook" table. Status: derived (it lists the measured values). After items
+   1-6 the code no longer uses those values; the table now describes values Notchly does not ship. Left unchanged as
+   instructed; removal is an owner decision.
+13. docs/img/open-nook.png (f8a47a3), docs/img/launch-poster.jpg and docs/video/notchly-launch.mp4 (bf3f6d7). They show
+   Notchly's own UI, mascot and copy, drawn with the old derived notch shape. Status: own work, derived shape in the
+   picture. NOT REPLACED: re-rendering the film is a media task; owner decision.
+14. Images, icons, sounds, fonts, Lottie/Rive/JSON animations, shaders, asset catalogues: none tracked and none in the
+   built bundle (Contents has only Info.plist, the binary and the signature). Sounds are macOS system sounds by name;
+   icons are SF Symbols; the mascots are drawn in code. Status: no evidence of copying.
+15. Addresses or offsets: none (the only long hex value is the hot-key signature 'NOTC', 0x4E4F5443). Status: no evidence.
+16. Copied UI text: no NotchNook text found in the app's strings; the app names NotchNook only in the "not affiliated"
+   line. Status: no evidence of copying (unconfirmed against NotchNook's strings, which were not opened).
+17. Old commits with derived material: f8a47a3, fd6813c, 52dcf6f (main) and 9ae5aa5 (payments branch). History was not
+   rewritten; owner decision.

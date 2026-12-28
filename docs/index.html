@@ -429,18 +429,15 @@ footer::before { content: ""; position: absolute; top: 0; left: 50%; width: min(
 </footer>
 
 <script>
-// Notch outline: same geometry as NotchShape in the app.
-const lerp = (a, b, c, d, v) => c + (d - c) * Math.min(1, Math.max(0, (v - a) / (b - a)));
-const bottomRadius = h => lerp(32, 132, 11, 40, h);
-function earRadius(w, h) {
-  const e = lerp(200, 500, Math.max(0, Math.min(5, h - bottomRadius(h))), 24, Math.max(200, w));
-  return e + e / 24 * lerp(72, 152, 0, 6, h);
-}
+// Notch outline: the same geometry as NotchShape in the app (quadratic corners; radii from the Radius scale).
+const ramp = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a)));
+const NOTCH = { w: 185, h: 32 }, CARD = 20, S = 9, L = 17;
+const bottomRadius = h => { const c = Math.max(NOTCH.h * 0.25, 3); return c + (CARD + S - c) * ramp(h, NOTCH.h, NOTCH.h + 160); };
+const earRadius = (w, h) => L * Math.min(ramp(w, NOTCH.w, NOTCH.w + 360), ramp(h, NOTCH.h, NOTCH.h + 60));
 function notchPath(w, h) {
-  const a = Math.min(bottomRadius(h), h / 2, w / 2), n = earRadius(w, h), k = .62, X = x => (x + n).toFixed(2);
-  return `M${X(-n)},0 L${X(w + n)},0 C${X(w + n - k * n)},0 ${X(w)},${n - k * n} ${X(w)},${n} L${X(w)},${h - a}
-    C${X(w)},${h - a + k * a} ${X(w - a + k * a)},${h} ${X(w - a)},${h} L${X(a)},${h} C${X(a - k * a)},${h} ${X(0)},${h - a + k * a} ${X(0)},${h - a}
-    L${X(0)},${n} C${X(0)},${n - k * n} ${X(-n + k * n)},0 ${X(-n)},0 Z`;
+  const e = earRadius(w, h), r = Math.min(bottomRadius(h), h / 2, w / 2), X = x => (x + e).toFixed(2);
+  return `M${X(-e)},0 L${X(w + e)},0 Q${X(w)},0 ${X(w)},${e} L${X(w)},${h - r} Q${X(w)},${h} ${X(w - r)},${h}
+    L${X(r)},${h} Q${X(0)},${h} ${X(0)},${h - r} L${X(0)},${e} Q${X(0)},0 ${X(-e)},0 Z`;
 }
 function draw(svg, w, h) {
   const n = earRadius(w, h);

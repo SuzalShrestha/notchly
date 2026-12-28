@@ -1,7 +1,7 @@
 import ServiceManagement
 import SwiftUI
 
-/// Settings sections (subset of NotchNookSettingsSection, same order).
+/// Settings sections.
 enum SettingsSection: String, CaseIterable, Identifiable {
     case general, nook, music, calendar, tray, clipboard, prompter, agents, liveActivities, shortcuts, about
     var id: String { rawValue }

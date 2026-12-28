@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Open-notch destinations (NotchNookState.NotchMode minus closed/dragging/terminal).
+/// Open-notch destinations, one per tab.
 enum NotchMode: String, CaseIterable, Codable, Identifiable {
     case nook, music, calendar, tray, prompter, clipboard, agents
     var id: String { rawValue }
@@ -29,7 +29,7 @@ enum NotchMode: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    /// Navigation shortcut digit, same order as NotchNook's navigationShortcutsSettings.
+    /// Navigation shortcut digit: the tab's place in the dock.
     var shortcutDigit: Int {
         switch self {
         case .nook: 1; case .music: 2; case .calendar: 3; case .tray: 4
@@ -40,21 +40,21 @@ enum NotchMode: String, CaseIterable, Codable, Identifiable {
     /// Widest tab; computed once instead of on every layout pass.
     static let maxContentWidth: CGFloat = allCases.map(\.contentSize.width).max() ?? 680
 
-    /// Content area size below the top bar (inferred from widget mock proportions).
+    /// Content area below the top bar, on an 8 pt grid; each tab is as tall as its content needs.
     var contentSize: CGSize {
         switch self {
-        case .nook: CGSize(width: 680, height: 156)
-        case .music: CGSize(width: 560, height: 156)
+        case .nook: CGSize(width: 688, height: 160)
+        case .music: CGSize(width: 576, height: 160)
         case .calendar: CGSize(width: 640, height: 200)
-        case .tray: CGSize(width: 620, height: 150)
-        case .prompter: CGSize(width: 600, height: 190)
-        case .clipboard: CGSize(width: 760, height: 190)
-        case .agents: CGSize(width: 680, height: 220)
+        case .tray: CGSize(width: 624, height: 152)
+        case .prompter: CGSize(width: 608, height: 192)
+        case .clipboard: CGSize(width: 752, height: 192)
+        case .agents: CGSize(width: 688, height: 224)
         }
     }
 }
 
-/// Per-screen notch state (NotchViewModel + NotchNookState in the original).
+/// Per-screen notch state.
 @MainActor @Observable
 final class NotchModel {
     let screenID: CGDirectDisplayID

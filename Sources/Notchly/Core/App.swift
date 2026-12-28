@@ -11,7 +11,7 @@ struct NotchlyMain {
         MainActor.assumeIsolated { Placement.offerMoveIfNeeded() }
         let delegate = AppDelegate()
         app.delegate = delegate
-        // LSUIElement agent, like NotchNook. `--dock` runs as a regular app so UI-testing tools can see it.
+        // Menu-bar agent (LSUIElement). `--dock` runs as a regular app so UI-testing tools can see it.
         app.setActivationPolicy(CommandLine.arguments.contains("--dock") ? .regular : .accessory)
         app.run()
     }
@@ -175,7 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    // MARK: Navigation shortcuts ⌘⌃1…7 (NotchNook: modifiers = 9 → command + control, inferred)
+    // MARK: Navigation shortcuts ⌃⌘1…7
 
     /// Registers the global shortcuts when they are on and releases them when off, so other apps get ⌃⌘digit back.
     func updateHotKeys() {

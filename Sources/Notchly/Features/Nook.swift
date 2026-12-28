@@ -29,8 +29,8 @@ enum Features {
         AgentsFeature.selfTest()
         AppInfo.selfTest()
         // Settings saved before a field existed keep their values; the new field takes its default.
-        let old = Setting<GeneralSettings>.decode(Data(#"{"disableHaptics":true,"handleWidth":200}"#.utf8), default: GeneralSettings())
-        precondition(old?.disableHaptics == true && old?.handleWidth == 200 && old?.contentPadding == 12)
+        let old = Setting<GeneralSettings>.decode(Data(#"{"disableHaptics":true,"handleWidth":170}"#.utf8), default: GeneralSettings())
+        precondition(old?.disableHaptics == true && old?.handleWidth == 170 && old?.contentPadding == 14)
         precondition(Setting<GeneralSettings>.decode(Data(#"{"notchOpenSpeed":"warp"}"#.utf8), default: GeneralSettings()) == nil)
         precondition(Setting<Bool>.decode(Data("false".utf8), default: true) == false)
         let partial = Setting<GeneralSettings>.decode(Data(#"{"showNotchInScreenshots": true}"#.utf8), default: GeneralSettings())
@@ -39,7 +39,6 @@ enum Features {
     }
 }
 
-/// Same case names as NotchNook's NookWidget enum.
 enum NookWidget: String, Codable, CaseIterable, Identifiable {
     case media, calendar, weather, timer, todoList, activity, aiUsage, pulse, clipboard, notes, tray, volume, shortcuts, mirror, quickApps
     var id: String { rawValue }
@@ -84,13 +83,13 @@ enum NookWidget: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    /// Width in grid units (NookGrid.Size; media default is 5 × 2).
+    /// Width in Nook grid units: wide for media, standard for lists, compact for single readouts.
     var units: CGFloat {
         switch self {
-        case .media: 5
+        case .media: 5.5
         case .calendar, .timer, .todoList, .aiUsage, .clipboard, .notes, .shortcuts: 4
         case .weather, .pulse, .tray, .volume, .quickApps, .activity: 3
-        case .mirror: 2
+        case .mirror: 2.5
         }
     }
 }

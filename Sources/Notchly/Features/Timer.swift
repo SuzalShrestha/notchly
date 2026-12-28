@@ -1,9 +1,9 @@
 import SwiftUI
 
-// MARK: - Model (same field names as NotchNook's TimerEntry / PomodoroSettings)
+// MARK: - Model
 
 struct PomodoroSettings: Codable, Equatable {
-    var focusMinutes = 10                 // NotchNook pomodoroSettings default
+    var focusMinutes = 25                 // the classic Pomodoro length
     var breakMinutes = 5
     var showInNotch = true
     var rainDuringBreaks = true
@@ -12,7 +12,7 @@ struct PomodoroSettings: Codable, Equatable {
 struct TimerWidgetSettings: Codable, Equatable {
     var showSeconds = true
     var playSound = true
-    var expirySound = "Glass"             // NSSound name (the original bundles its own sounds)
+    var expirySound = "Glass"             // a macOS system sound (NSSound name)
 }
 
 struct TimerEntry: Codable, Identifiable, Equatable {
@@ -131,7 +131,7 @@ final class TimerStore {
         precondition(e.remaining(at: t0.addingTimeInterval(9999)) == 42)
         precondition(TimerEntry.clock(90) == "01:30" && TimerEntry.clock(59.2) == "01:00" && TimerEntry.clock(0) == "00:00")
         precondition(TimerEntry.clock(25 * 60) == "25:00" && TimerEntry.clock(7200) == "120:00")
-        precondition(PomodoroSettings().focusMinutes == 10 && PomodoroSettings().breakMinutes == 5)
+        precondition(PomodoroSettings().focusMinutes == 25 && PomodoroSettings().breakMinutes == 5)
     }
 }
 

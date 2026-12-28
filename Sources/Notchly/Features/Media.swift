@@ -3,9 +3,9 @@ import CoreAudio
 import AudioToolbox
 import SwiftUI
 
-// MARK: - Settings (same key names as NotchNook)
+// MARK: - Settings
 
-/// Same cases as NotchNook's MediaSource. `systemWide` here means "whichever player is active".
+/// Where Now Playing comes from. `systemWide` means "whichever player is active".
 enum MediaSource: String, Codable, CaseIterable {
     case appleMusic, spotify, systemWide
     var title: String { switch self { case .appleMusic: "Apple Music"; case .spotify: "Spotify"; case .systemWide: "Automatic" } }
@@ -119,7 +119,7 @@ struct NowPlaying: Equatable {
     }
 }
 
-// ponytail: Apple Music and Spotify only, polled through AppleScript once per second. The original reaches
+// ponytail: Apple Music and Spotify only, polled through AppleScript once per second. Other notch apps reach
 // MediaRemote (system-wide: browsers, Podcasts, …) through a perl adapter; add that if other sources matter.
 @MainActor @Observable
 final class MediaService {
@@ -636,7 +636,7 @@ private struct MediaActivityArt: View {
     }
 }
 
-/// ponytail: fake level bars (sine mix), not real audio. The original taps the output with a CoreAudio process tap.
+/// ponytail: fake level bars (sine mix), not real audio; a CoreAudio process tap would need the audio-capture permission.
 private struct AudioBars: View {
     private static let speeds: [Double] = [7.1, 9.3, 6.2, 8.4]
     var body: some View {
@@ -748,7 +748,7 @@ final class VolumeService {
         guard v != volume || m != isMuted else { return }
         volume = v; isMuted = m
         guard showHUD, Date() > ownChangeUntil else { return }
-        // ponytail: shown next to the system volume OSD, not instead of it (the original swallows media keys).
+        // ponytail: shown next to the system volume OSD, not instead of it (replacing it would mean intercepting the media keys).
         LiveActivityCenter.shared.show(LiveActivity(kind: .hud, priority: 100, leadingWidth: 24, trailingWidth: 44,
                                                     leading: AnyView(VolumeHUDIcon()), trailing: AnyView(VolumeHUDLevel())),
                                        duration: 1.5)

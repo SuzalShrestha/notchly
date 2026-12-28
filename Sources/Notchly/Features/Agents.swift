@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Model (same case names as NotchNook's AgentPhase / AgentStep.Kind / AgentStep.State)
+// MARK: - Model
 
 enum AgentPhase: String, Codable { case thinking, working, needsPermission, needsInput, done, stopped, idle
     var needsAttention: Bool { self == .needsPermission || self == .needsInput }

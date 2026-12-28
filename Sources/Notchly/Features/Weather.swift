@@ -1,7 +1,7 @@
 import CoreLocation
 import SwiftUI
 
-// MARK: - Model (same names as NotchNook's WeatherStore / WeatherSnapshot)
+// MARK: - Model
 
 enum WeatherCondition: String, Codable, CaseIterable {
     case clear, mostlyClear, partlyCloudy, cloudy, fog, drizzle, rain, heavyRain, freezingRain, snow, heavySnow, thunderstorm

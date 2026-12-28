@@ -1,7 +1,7 @@
 import CryptoKit
 import SwiftUI
 
-// Clipboard history (ClipboardStore / ClipboardItem / ClipboardSettings in the original) + the Notes widget.
+// Clipboard history and the Notes widget.
 
 enum ClipboardRetention: String, Codable, CaseIterable {
     case day, week, month, year, forever
@@ -31,7 +31,7 @@ enum ClipboardFilter: String, CaseIterable {
     }
 }
 
-// NotchNook's default retention is unknown; `.month` is a guess.
+// Default retention: one month.
 struct ClipboardSettings: Codable, Equatable {
     var enabled = true
     var retention: ClipboardRetention = .month

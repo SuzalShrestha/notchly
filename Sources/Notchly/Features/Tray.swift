@@ -2,7 +2,7 @@ import QuickLookThumbnailing
 import SwiftUI
 import UniformTypeIdentifiers
 
-// Session-persistent file shelf (Tray / TrayFileRecord in the original).
+// File shelf that keeps files across launches.
 
 struct TraySettings: Codable, Equatable { var enabled = true }
 

@@ -1,7 +1,7 @@
 import EventKit
 import SwiftUI
 
-// MARK: - Settings (same key names as NotchNook)
+// MARK: - Settings
 
 struct CalendarWidgetSettings: Codable, Equatable {
     var shouldShowAllDayEvents = true
