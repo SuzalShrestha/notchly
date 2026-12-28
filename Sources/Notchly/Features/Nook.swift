@@ -33,12 +33,13 @@ enum Features {
             precondition(NookFeature.moved([.media, .calendar, .timer], .calendar, by: 1) == [.media, .timer, .calendar])
             precondition(NookFeature.moved([.media, .calendar], .media, by: -1) == [.media, .calendar])
         }
+        check("login item gate") { LoginItem.selfTest() }
         check("text contrast") {
             // Secondary and tertiary text stay readable on the panel (black) and on cards (white 0.11).
             for a in Theme.textOpacities { precondition(Theme.contrast(whiteAlpha: a, on: 0) >= 4.5 && Theme.contrast(whiteAlpha: a, on: 0.11) >= 4.5) }
             precondition(Theme.contrast(whiteAlpha: 0.32, on: 0) < 4.5)   // the old tertiary value failed AA
         }
-        precondition(ran == ["notch geometry", "bluetooth parser", "pocket shake", "nook move", "text contrast"], "\(ran)")
+        precondition(ran == ["notch geometry", "bluetooth parser", "pocket shake", "nook move", "login item gate", "text contrast"], "\(ran)")
         print("selftest checks: " + ran.joined(separator: ", "))
         MediaFeature.selfTest()
         TrayFeature.selfTest()

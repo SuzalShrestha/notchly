@@ -234,10 +234,8 @@ private struct GeneralPane: View {
     }
 
     private func setLaunchAtLogin(_ on: Bool) {
-        // A dev or test copy must not register itself as the user's login item.
-        guard AppPaths.layout.mayUseLoginItem else { return }
         do {
-            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            try LoginItem.set(on)
             loginError = nil
         } catch {
             loginError = error.localizedDescription

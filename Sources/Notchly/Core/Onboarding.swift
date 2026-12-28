@@ -334,13 +334,16 @@ private struct PetConnect: View {
 // MARK: - Ready
 
 private struct ReadyOptions: View {
-    @State private var login = SMAppService.mainApp.status == .enabled
+    @State private var login = LoginItem.isOn()
     var body: some View {
         HStack(spacing: Space.xl) {
-            Toggle(isOn: Binding(get: { login }, set: { on in
-                do { if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } } catch {}
-                login = SMAppService.mainApp.status == .enabled || SMAppService.mainApp.status == .requiresApproval
-            })) { Text("Launch at login") }
+            // Only the copy in Applications may open at login; other copies do not show the switch.
+            if LoginItem.allowed {
+                Toggle(isOn: Binding(get: { login }, set: { on in
+                    try? LoginItem.set(on)
+                    login = LoginItem.isOn()
+                })) { Text("Launch at login") }
+            }
             Toggle("Open on hover", isOn: Settings.general.binding(\.alwaysOpenNotchOnHover))
         }
         .toggleStyle(.switch)
