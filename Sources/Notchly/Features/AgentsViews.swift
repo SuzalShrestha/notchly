@@ -7,6 +7,20 @@ import SwiftUI
 
 struct AgentsView: View {
     var body: some View {
+        let approvals = ApprovalStore.shared.pending
+        if let first = approvals.first {
+            // A permission request comes first; one at a time, oldest first.
+            VStack(alignment: .leading, spacing: Space.s) {
+                ApprovalCard(request: first)
+                if approvals.count > 1 { Text("\(approvals.count - 1) more waiting").font(Theme.caption).foregroundStyle(.white.opacity(0.7)) }
+            }
+            .id(first.id)
+        } else {
+            sessionsView
+        }
+    }
+
+    @ViewBuilder private var sessionsView: some View {
         let store = AgentStore.shared
         let sessions = store.sorted
         if sessions.isEmpty {

@@ -411,6 +411,9 @@ struct AgentsSettings: Codable, Equatable {
     var showPet = true
     /// Mascots walk over the desktop and drop out of the notch to tell you things.
     var roams = true
+    /// Allow or deny a Claude Code or Codex permission request from the notch. Off by default; it takes
+    /// effect only after Connect is pressed again for that agent.
+    var approveInNotch = false
 }
 
 extension AgentsSettings {
@@ -426,6 +429,7 @@ extension AgentsSettings {
         playsSound = try c.decodeIfPresent(Bool.self, forKey: .playsSound) ?? d.playsSound
         showPet = try c.decodeIfPresent(Bool.self, forKey: .showPet) ?? d.showPet
         roams = try c.decodeIfPresent(Bool.self, forKey: .roams) ?? d.roams
+        approveInNotch = try c.decodeIfPresent(Bool.self, forKey: .approveInNotch) ?? d.approveInNotch
         // Before 1.1, Grid was the default and was saved with any other change: move those to the new Focus view.
         if !c.contains(.showPet), layout == .grid { layout = .focus }
     }
@@ -451,7 +455,7 @@ final class AgentStore {
     @ObservationIgnored private var showingAttention = false
 
     var sorted: [AgentSession] { sessions.values.sorted { $0.startedAt > $1.startedAt } }
-    var needsAttention: Bool { sessions.values.contains { $0.phase.needsAttention } }
+    var needsAttention: Bool { sessions.values.contains { $0.phase.needsAttention } || !ApprovalStore.shared.pending.isEmpty }
     var isBusy: Bool { sessions.values.contains { $0.phase.isBusy } }
 
     var selected: AgentSession? {
@@ -466,7 +470,7 @@ final class AgentStore {
 
     func receive(_ data: Data) {
         guard AgentsFeature.settings.value.enabled, let e = HookEvent(json: data) else { return }
-        if e.kind == .end { dismiss(e.sessionID); return }
+        if e.kind == .end { ApprovalStore.shared.agentMoved(session: e.sessionID, endedTool: nil); dismiss(e.sessionID); return }
         if sessions[e.sessionID] == nil, sessions.count >= Self.maxSessions,
            let oldest = sessions.values.filter({ !$0.phase.isBusy && !$0.phase.needsAttention }).min(by: { $0.updatedAt < $1.updatedAt })
             ?? sessions.values.min(by: { $0.updatedAt < $1.updatedAt }) {
@@ -481,6 +485,11 @@ final class AgentStore {
         s.transcriptOffset = Self.fileSize(s.transcript) ?? s.transcriptOffset
         s.apply(e.kind, toolUseID: e.toolUseID)
         sessions[e.sessionID] = s
+        switch e.kind {
+        case .toolEnd(let tool, _): ApprovalStore.shared.agentMoved(session: e.sessionID, endedTool: tool)
+        case .stop, .interrupted, .prompt: ApprovalStore.shared.agentMoved(session: e.sessionID, endedTool: nil)
+        default: break
+        }
         let set = AgentsFeature.settings.value
         if s.phase.needsAttention, !wasAttention, set.playsSound { NSSound(named: "Ping")?.play() }
         if e.kind == .stop, set.notifyFinished, !needsAttention { showFinished(s.project) }
@@ -509,7 +518,7 @@ final class AgentStore {
             next.transcriptOffset += UInt64(end - data.startIndex + 1)
             if Self.isInterrupt(data[...end]) { next.apply(.interrupted, toolUseID: nil) }
             sessions[s.id] = next
-            if next.phase == .stopped { refreshActivities() }
+            if next.phase == .stopped { ApprovalStore.shared.agentMoved(session: s.id, endedTool: nil); refreshActivities() }
         }
     }
 
@@ -550,12 +559,13 @@ final class AgentStore {
     // MARK: Hooks
 
     func refreshHookStatus() {
-        installed = Set(HookTarget.all.filter { (try? HookInstaller.isInstalled(HookInstaller.load($0), $0)) ?? false }.map(\.harness))
+        let approve = AgentsFeature.settings.value.approveInNotch
+        installed = Set(HookTarget.all.filter { (try? HookInstaller.isInstalled(HookInstaller.load($0), $0, approve: approve)) ?? false }.map(\.harness))
     }
 
     func setHooks(_ harness: Harness = .claude, installed add: Bool) {
         guard let target = HookTarget.all.first(where: { $0.harness == harness }) else { return }
-        do { try HookInstaller.apply(add: add, target: target); hookError = nil } catch { hookError = "\(harness.name): \(error.localizedDescription)" }
+        do { try HookInstaller.apply(add: add, target: target, approve: AgentsFeature.settings.value.approveInNotch); hookError = nil } catch { hookError = "\(harness.name): \(error.localizedDescription)" }
         refreshHookStatus()
     }
 
@@ -677,8 +687,9 @@ enum AgentBridgeServer {
     static var socketPath: String { AppPaths.layout.socket.path }
 
     /// Binds a stream socket at `path` and calls `onPayload` (on a background thread) once per connection.
+    /// `onPayload` returns true when it keeps the socket to answer later (it then closes it); else it is closed here.
     @discardableResult
-    static func start(path: String, onPayload: @escaping @Sendable (Data) -> Void) -> Bool {
+    static func start(path: String, onPayload: @escaping @Sendable (Data, Int32) -> Bool) -> Bool {
         unlink(path)
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { return false }
@@ -705,8 +716,7 @@ enum AgentBridgeServer {
                 guard getpeereid(c, &uid, &gid) == 0, uid == getuid() else { close(c); continue }
                 slots.wait()
                 workers.async {
-                    if let data = readPayload(c) { onPayload(data) }
-                    close(c)
+                    if let data = readPayload(c), onPayload(data, c) {} else { close(c) }
                     slots.signal()
                 }
             }
@@ -775,11 +785,17 @@ struct HookTarget {
     var named = false
     /// Notchly's own file (Grok reads every file in its hooks folder): removed, not emptied.
     var ownFile = false
+    /// Seconds the PermissionRequest hook waits for the notch; nil: this agent has no documented allow/deny contract.
+    /// Claude Code shows its own prompt at the same time; Codex shows it after the wait, so its wait is short.
+    var approveWait: Int?
 
-    static let toolEvents: Set = ["PreToolUse", "PostToolUse", "PostToolUseFailure", "BeforeTool", "AfterTool"]
+    /// Events written to the hook file: with `approve`, PermissionRequest too, for agents that support it.
+    func events(approve: Bool) -> [String] { events + (approve && approveWait != nil ? ["PermissionRequest"] : []) }
+
+    static let toolEvents: Set = ["PreToolUse", "PostToolUse", "PostToolUseFailure", "BeforeTool", "AfterTool", "PermissionRequest"]
     private static let claudeEvents = ["UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification", "Stop", "SessionEnd"]
 
-    static let claude = HookTarget(harness: .claude, path: ".claude/settings.json", events: claudeEvents, homes: [".claude"])
+    static let claude = HookTarget(harness: .claude, path: ".claude/settings.json", events: claudeEvents, homes: [".claude"], approveWait: 90)
     static let all: [HookTarget] = [
         claude,
         // Grok also runs ~/.claude/settings.json hooks; the same command in both places runs once.
@@ -791,7 +807,7 @@ struct HookTarget {
                    events: ["PreInvocation", "PreToolUse", "PostToolUse", "PostInvocation", "Stop"],
                    homes: [".gemini/antigravity-cli", ".gemini/antigravity", ".antigravity"], agent: "antigravity", named: true),
         HookTarget(harness: .codex, path: ".codex/hooks.json", events: ["UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"],
-                   homes: [".codex"], matcher: nil, agent: "codex"),
+                   homes: [".codex"], matcher: nil, agent: "codex", approveWait: 30),
         HookTarget(harness: .gemini, path: ".gemini/settings.json",
                    events: ["BeforeAgent", "BeforeTool", "AfterTool", "AfterAgent", "Notification", "SessionEnd"],
                    homes: [".gemini/tmp", ".gemini/history"], agent: "gemini"),
@@ -806,8 +822,11 @@ struct HookTarget {
 
     /// The hook command for one event: the script, then the agent and (for Antigravity) the event name.
     func command(_ event: String, script: String) -> String {
-        [script, agent, named ? event : nil].compactMap { $0 }.joined(separator: " ")
+        if event == "PermissionRequest", let w = approveWait { return [script, "approve", agent ?? "-", String(w)].joined(separator: " ") }
+        return [script, agent, named ? event : nil].compactMap { $0 }.joined(separator: " ")
     }
+    /// The agent's hook timeout: the script's wait plus 10 s, so the script always ends first.
+    func timeout(_ event: String) -> Int { event == "PermissionRequest" ? (approveWait ?? 0) + 10 : 5 }
 }
 
 enum HookInstaller {
@@ -826,6 +845,17 @@ enum HookInstaller {
         return """
         #!/bin/sh
         # Notchly: forwards coding agent hook events to the notch. Never blocks the agent.
+        # "approve": waits up to $3 s for one word from the notch. Only "allow" or "deny" prints a decision;
+        # anything else prints nothing, and the agent asks you itself.
+        if [ "$1" = approve ]; then
+          w=$3; case "$w" in ''|*[!0-9]*) w=30 ;; esac
+          r=$( { printf '{"notchly":{"agent":"%s","event":"approve","wait":"%s"},"payload":' "$2" "$w"; cat; printf '}'; } | /usr/bin/nc -U -w "$w" \(shellQuoted(socket)) 2>/dev/null )
+          case "$r" in
+            allow) printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}' ;;
+            deny) printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied in Notchly"}}}' ;;
+          esac
+          exit 0
+        fi
         if [ -n "$1" ]; then
           { printf '{"notchly":{"agent":"%s","event":"%s"},"payload":' "$1" "$2"; cat; printf '}'; } | \(nc)
           [ -n "$2" ] && printf '{}\\n'
@@ -847,7 +877,8 @@ enum HookInstaller {
     private static func isOurs(_ handler: [String: Any]) -> Bool { (handler["command"] as? String)?.contains(marker) ?? false }
 
     /// Removes our entries from every event, then (if `add`) appends one group per event. nil = malformed hooks.
-    static func merged(_ root: [String: Any], add: Bool, target t: HookTarget = .claude, command: String = HookInstaller.command) -> [String: Any]? {
+    static func merged(_ root: [String: Any], add: Bool, target t: HookTarget = .claude, command: String = HookInstaller.command,
+                       approve: Bool = false) -> [String: Any]? {
         var root = root
         if t.named {
             guard root[namedKey] == nil || root[namedKey] is [String: Any] else { return nil }
@@ -870,8 +901,8 @@ enum HookInstaller {
             hooks[event] = kept.isEmpty ? nil : kept
         }
         if add {
-            for e in t.events {
-                var g: [String: Any] = ["hooks": [["type": "command", "command": t.command(e, script: command), "timeout": 5]]]
+            for e in t.events(approve: approve) {
+                var g: [String: Any] = ["hooks": [["type": "command", "command": t.command(e, script: command), "timeout": t.timeout(e)]]]
                 if HookTarget.toolEvents.contains(e), let m = t.matcher { g["matcher"] = m }
                 hooks[e] = (hooks[e] as? [[String: Any]] ?? []) + [g]
             }
@@ -880,10 +911,10 @@ enum HookInstaller {
         return root
     }
 
-    static func isInstalled(_ root: [String: Any], _ t: HookTarget = .claude) -> Bool {
+    static func isInstalled(_ root: [String: Any], _ t: HookTarget = .claude, approve: Bool = false) -> Bool {
         if t.named { return root[namedKey] is [String: Any] }
         guard let hooks = root["hooks"] as? [String: Any] else { return false }
-        return t.events.allSatisfy { e in
+        return t.events(approve: approve).allSatisfy { e in
             (hooks[e] as? [[String: Any]] ?? []).contains { g in (g["hooks"] as? [[String: Any]] ?? []).contains(where: isOurs) }
         }
     }
@@ -898,13 +929,13 @@ enum HookInstaller {
         return o
     }
 
-    static func apply(add: Bool, target t: HookTarget) throws {
+    static func apply(add: Bool, target t: HookTarget, approve: Bool = false) throws {
         let fm = FileManager.default
         let name = t.url.lastPathComponent
         // Write through a symlinked settings file (dotfile repos) instead of replacing the link with a file.
         let file = t.url.resolvingSymlinksInPath()
         let before = try? Data(contentsOf: file)
-        guard let root = merged(try parse(before, name: name), add: add, target: t) else {
+        guard let root = merged(try parse(before, name: name), add: add, target: t, approve: approve) else {
             throw NSError(domain: "Notchly", code: 2, userInfo: [NSLocalizedDescriptionKey: "\(name) has an unexpected hooks layout; not changed"])
         }
         if t.ownFile, root.isEmpty {
@@ -940,8 +971,14 @@ enum AgentsFeature {
     static func start() {
         HookInstaller.refreshScript()
         AgentStore.shared.refreshHookStatus()
-        AgentStore.shared.listening = AgentBridgeServer.start(path: AgentBridgeServer.socketPath) { data in
+        AgentStore.shared.listening = AgentBridgeServer.start(path: AgentBridgeServer.socketPath) { data, fd in
+            if ApprovalRequest.isEnvelope(data) {
+                let r = ApprovalRequest(json: data)
+                DispatchQueue.main.async { MainActor.assumeIsolated { ApprovalStore.shared.receive(r, socket: fd) } }
+                return true
+            }
             DispatchQueue.main.async { MainActor.assumeIsolated { AgentStore.shared.receive(data) } }
+            return false
         }
         MascotRoamer.shared.start()
         // Tolerance lets the kernel coalesce these wake-ups with others.
@@ -1064,7 +1101,7 @@ enum AgentsFeature {
         let got = DispatchSemaphore(value: 0)
         final class Box: @unchecked Sendable { var data = Data() }
         let received = Box()
-        assert(AgentBridgeServer.start(path: sock) { received.data = $0; got.signal() })
+        assert(AgentBridgeServer.start(path: sock) { data, _ in received.data = data; got.signal(); return false })
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: "/bin/sh")
         proc.arguments = ["-c", HookInstaller.script(socket: sock)]
@@ -1206,6 +1243,13 @@ struct AgentsPane: View {
                 ForEach(Array(HookTarget.all.enumerated()), id: \.offset) { i, t in
                     if i > 0 { Divider() }
                     AgentHookRow(target: t, installed: store.installed.contains(t.harness), showPet: s.value.showPet)
+                }
+            }
+            SettingsCard(title: "Approve from the notch") {
+                SettingsRow(title: "Answer permission requests in the notch",
+                            subtitle: "Claude Code and Codex only. Off by default. After you turn it on, press Remove and then Connect for each agent. The notch shows the full request with Deny, Ask in Terminal and Allow Once; Allow Once allows only that request. With no answer, the agent asks you itself (Claude Code at the same time, Codex after 30 s).") {
+                    Toggle("", isOn: s.binding(\.approveInNotch)).labelsHidden().toggleStyle(.switch)
+                        .onChange(of: s.value.approveInNotch) { store.refreshHookStatus() }
                 }
             }
             SettingsCard(title: "Status") {

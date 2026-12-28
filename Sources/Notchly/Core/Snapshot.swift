@@ -64,9 +64,8 @@ enum Snapshot {
         }
 
         // Pocket, empty and holding files; drawn by AppKit (its drop target is an AppKit view).
-        func hosted(_ name: String) {
-            let size = CGSize(width: 260, height: 174)
-            let host = NSHostingView(rootView: PocketView().frame(width: 236, height: 150).padding(12)
+        func hosted(_ name: String, size: CGSize = CGSize(width: 260, height: 174), view: AnyView = AnyView(PocketView().frame(width: 236, height: 150))) {
+            let host = NSHostingView(rootView: view.padding(12)
                 .frame(width: size.width, height: size.height).background(Color(hex: 0x2A1650)).preferredColorScheme(.dark))
             let window = NSWindow(contentRect: CGRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: false)
             window.contentView = host
@@ -81,6 +80,10 @@ enum Snapshot {
         PocketStore.shared.add([URL(fileURLWithPath: "/System/Applications/Notes.app"), URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")])
         hosted("pocket-files")
         PocketStore.shared.close()
+
+        // A permission request in the notch (hand-made Claude Code PermissionRequest input).
+        let request = ApprovalRequest(json: Data(#"{"notchly":{"agent":"-","event":"approve","wait":"90"},"payload":{"session_id":"demo","cwd":"/Users/demo/notchly","hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"rm -rf build && swift build -c release","description":"Clean and build the release app"}}}"#.utf8))!
+        hosted("approval-card", size: CGSize(width: 460, height: 230), view: AnyView(ApprovalCard(request: request).frame(width: 436).background(Color.black)))
 
         // Calendar before access is granted, then the agenda with sample events (the widgets below use them too).
         let access = NotchModel(screenID: 0, notchSize: notch, hasPhysicalNotch: true)

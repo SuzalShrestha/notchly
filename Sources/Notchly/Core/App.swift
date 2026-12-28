@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             // The converter test is async (AVFoundation and AppKit text); the rest is synchronous.
             Task { @MainActor in
                 await FileConverter.selfTest()
+                await ApprovalStore.selfTest()
                 Features.selfTest()
                 AppPaths.cleanUpTestRun()
                 exit(0)
