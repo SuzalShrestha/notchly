@@ -190,7 +190,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code layout and guidelines, and [
 | Music tab: artwork, scrubber, transport, synced lyrics (LRCLIB), output picker | yes | Spotify + Apple Music via AppleScript; no system-wide MediaRemote source, no queue, no app volume mixer |
 | Media live activity + visualizer | yes | bars are simulated, not an audio tap |
 | Volume HUD | yes | shown beside the system HUD, does not replace it |
-| Tray: drop, thumbnails, drag out, AirDrop, share, persist | yes | no file converter |
+| Tray: drop, thumbnails, drag out, AirDrop, share, persist, convert | yes | converts images, video and documents; no video downloads |
 | Clipboard history: 7 filters, search, favorites, retention, skip passwords, excluded apps | yes | no categories |
 | Calendar tab: day strip, agenda, Join links, new-event composer, upcoming-meeting activity | yes | |
 | Weather (Open-Meteo) | yes | no air quality |
@@ -199,7 +199,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code layout and guidelines, and [
 | Agents: hook bridge for Claude Code, Grok, Antigravity, Codex, Gemini CLI, Droid (unix socket), sessions, plan checklist, plain-language steps, alert activity, roaming mascots per agent | yes | hooks install only on a button press (tour, empty Agents tab, Settings); no approve/answer from the notch; Codex, Gemini CLI and Droid hooks not tested with real sessions; mascots are click-through |
 | AI usage (local token scan of Claude Code + Codex logs) | yes | no provider quota APIs, no USD cost |
 | Battery live activity | yes | |
-| Pockets, Terminal, Lock-screen widgets, Messages, Downloads, Video downloader, Bluetooth/AirPods, Liquid Glass shader, Onboarding | no | not built yet |
+| Glass look (open notch) | yes | macOS 26 and later |
+| Pocket, Terminal, Lock-screen widgets, Messages, Downloads, Video downloader, Bluetooth/AirPods, per-app volume, any Now Playing app | no | see docs/ship/FEATURE_MATRIX.md: some wait for an owner decision on permissions or private APIs |
 | Automatic updates | yes | GitHub releases only; HTTPS + published SHA-256, no separate publisher signature |
 
 ## License

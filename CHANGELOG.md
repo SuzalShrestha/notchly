@@ -6,6 +6,14 @@ All notable changes to Notchly. Versions follow [semantic versioning](https://se
 
 ### Added
 
+- **Convert files in the Tray:** right-click a file › Convert to: images to PNG, JPEG, HEIC or PDF, videos to MP4 or
+  M4A audio, documents (TXT, RTF, RTFD, DOCX, DOC, ODT) to plain text or PDF. The result appears in the Tray.
+- **Glass look** for the open notch (Settings › General, macOS 26 and later). The closed notch stays black.
+- A release copy that runs outside Applications offers to move itself there before it creates anything. It never
+  replaces a newer copy and keeps the old one in the Trash when it replaces an older one.
+- Calendar: a Today button, "Now" and "in 10 min" labels on events, and a New Event button on a free day.
+- Widgets share one header and say what to do when they are empty, loading or failing.
+
 - **Hide in full screen** (Settings › General › Displays, on by default): while a full-screen app or video owns a
   display, that display's closed notch shows nothing and hover does not open it. Shortcuts still open it.
 - **Swipe** down with two fingers on the closed notch to open it; swipe up on the top bar to close it.
@@ -16,6 +24,12 @@ All notable changes to Notchly. Versions follow [semantic versioning](https://se
 - `scripts/sign-and-notarize.sh` and `docs/RELEASING.md`: Developer ID signing and notarization for the owner.
 
 ### Changed
+
+- Notchly's own notch shape, motion, colours and spacing replace values that were taken from NotchNook. The focus
+  timer now starts at 25 minutes. The handle on displays without a notch is 200 × 6 pt. Saved settings are kept.
+- Only a release build in Applications uses your data. Development and test copies (any other bundle ID, a build
+  without the release marker, or the bare binary) keep their own data in `~/Library/Application Support/NotchlyDev`.
+- Settings rows, Clipboard cards, agent cards, calendar days and the closed-notch wings are named for VoiceOver.
 
 - Calendar access is asked for when you press **Allow Access**, not at launch.
 - **Clear history** (Clipboard) and **Clear tray** need a second click within 3 seconds.
