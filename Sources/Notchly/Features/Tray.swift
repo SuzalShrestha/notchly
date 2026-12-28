@@ -290,6 +290,9 @@ struct TrayPane: View {
                 SettingsRow(title: "Enable tray", subtitle: "Drop files on the notch to keep them close at hand.") {
                     Toggle("", isOn: s.binding(\.enabled)).labelsHidden()
                 }
+                SettingsRow(title: "Pocket", subtitle: "Shake the pointer while you drag files: a small shelf appears to hold them.") {
+                    Toggle("", isOn: PocketStore.settings.binding(\.enabled)).labelsHidden()
+                }
                 SettingsRow(title: "Show file count in the closed notch") {
                     Toggle("", isOn: Binding(
                         get: { !live.value.disabledKinds.contains(.tray) },

@@ -23,6 +23,23 @@ enum Features {
         // Hook targets and usage logs come from the same list the path test checks.
         precondition(Set(HookTarget.all.map(\.path)) == Set(PathLayout.hookFiles) && HookTarget.all.allSatisfy { $0.url.path.hasPrefix(sandbox) })
         precondition(!Updates.canInstall)
+        // Each check prints its name; the list at the end must match, so a lost call fails the run instead of hiding.
+        var ran: [String] = []
+        func check(_ name: String, _ body: () -> Void) { body(); ran.append(name) }
+        check("notch geometry") { NotchGeometry.selfTest() }
+        check("bluetooth parser") { BluetoothMonitor.selfTest() }
+        check("pocket shake") { PocketStore.selfTest() }
+        check("nook move") {
+            precondition(NookFeature.moved([.media, .calendar, .timer], .calendar, by: 1) == [.media, .timer, .calendar])
+            precondition(NookFeature.moved([.media, .calendar], .media, by: -1) == [.media, .calendar])
+        }
+        check("text contrast") {
+            // Secondary and tertiary text stay readable on the panel (black) and on cards (white 0.11).
+            for a in Theme.textOpacities { precondition(Theme.contrast(whiteAlpha: a, on: 0) >= 4.5 && Theme.contrast(whiteAlpha: a, on: 0.11) >= 4.5) }
+            precondition(Theme.contrast(whiteAlpha: 0.32, on: 0) < 4.5)   // the old tertiary value failed AA
+        }
+        precondition(ran == ["notch geometry", "bluetooth parser", "pocket shake", "nook move", "text contrast"], "\(ran)")
+        print("selftest checks: " + ran.joined(separator: ", "))
         MediaFeature.selfTest()
         TrayFeature.selfTest()
         ClipboardFeature.selfTest()

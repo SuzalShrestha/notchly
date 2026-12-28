@@ -63,6 +63,25 @@ enum Snapshot {
             Settings.general.value.openLook = .black
         }
 
+        // Pocket, empty and holding files; drawn by AppKit (its drop target is an AppKit view).
+        func hosted(_ name: String) {
+            let size = CGSize(width: 260, height: 174)
+            let host = NSHostingView(rootView: PocketView().frame(width: 236, height: 150).padding(12)
+                .frame(width: size.width, height: size.height).background(Color(hex: 0x2A1650)).preferredColorScheme(.dark))
+            let window = NSWindow(contentRect: CGRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: false)
+            window.contentView = host
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+            guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { print("fail", name); return }
+            host.cacheDisplay(in: host.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("\(name).png"))
+            print("wrote", name)
+        }
+        hosted("pocket-empty")
+        PocketStore.shared.add([URL(fileURLWithPath: "/System/Applications/Notes.app"), URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")])
+        hosted("pocket-files")
+        PocketStore.shared.close()
+
         // Calendar before access is granted, then the agenda with sample events (the widgets below use them too).
         let access = NotchModel(screenID: 0, notchSize: notch, hasPhysicalNotch: true)
         access.mode = .calendar

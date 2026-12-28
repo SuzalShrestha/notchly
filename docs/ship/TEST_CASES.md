@@ -37,7 +37,7 @@ A dev copy started in that state reported its panel off screen at (490, 4, 940, 
 whether this is the window server's report for a sleeping display or a layout fault: screenshots fail while the
 display sleeps. Re-check case 4 when the displays are awake.
 
-## Manual pointer checklist for the owner (about 10 minutes)
+## Manual pointer checklist for the owner (about 12 minutes)
 
 Candidate: commit bee3c26 on branch SuzalShrestha/notchly-complete, version 1.3.0 plus the Unreleased changes.
 Later commits on this branch change only documents. Do the steps with a trackpad. Write P (pass) or F (fail).
@@ -67,6 +67,7 @@ Before you start
 | 14 | [2nd display] On the built-in display, open Calendar (⌃⌘3), press +, type a title. Unplug the external display. | The notch stays open with your text. | C11 | |
 | 15 | [2nd display] Plug it back in. | A handle appears on it again. | C11 | |
 | 16 | Open the notch, then Apple menu › Sleep. Wake the Mac. | The notch is closed and opens on hover. | C12 | |
+| 17 | Start dragging a file from Finder and shake the pointer left and right quickly. Drop the file on the shelf that appears. Drag it out again onto the desktop, then click × on the shelf. | A Pocket shelf appears under the pointer, takes the file, lets you drag it out, and closes. | F33 | |
 
 When you finish
 - D. Quit the test copy: menu bar icon › Quit Notchly.
