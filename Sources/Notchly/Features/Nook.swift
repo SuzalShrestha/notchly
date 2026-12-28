@@ -14,6 +14,9 @@ enum Features {
 
     /// `Notchly --selftest`: runs each feature's assert-based checks, then exits.
     static func selfTest() {
+        // A test run must never read or write the installed app's data, preferences or agent hook files.
+        let sandbox = AppPaths.sandbox?.path ?? "/nonexistent"
+        precondition(DataFile.folder.path.hasPrefix(sandbox) && AppPaths.home.path == sandbox && AppPaths.defaults != .standard)
         MediaFeature.selfTest()
         TrayFeature.selfTest()
         ClipboardFeature.selfTest()

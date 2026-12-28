@@ -86,6 +86,8 @@ enum Updates {
     }
 
     static func start() {
+        // A dev or test build must never update itself or ask to restart.
+        guard AppPaths.sandbox == nil else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { background() }
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 3600, repeats: true) { _ in MainActor.assumeIsolated { background() } }
     }

@@ -99,7 +99,7 @@ struct SettingsRootView: View {
 private struct GeneralPane: View {
     @State private var loginStatus = SMAppService.mainApp.status
     @State private var loginError: String?
-    @AppStorage("dismissedWelcomeCard") private var dismissedWelcome = false
+    @AppStorage("dismissedWelcomeCard", store: AppPaths.defaults) private var dismissedWelcome = false
 
     var body: some View {
         let s = Settings.general

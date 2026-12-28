@@ -99,7 +99,9 @@ final class CalendarService {
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { CalendarService.shared.reload() }
         }
-        if status == .notDetermined { Task { await requestAccess() } } else { reload() }
+        // Ask only when the user opens Calendar and presses Allow Access, not at launch: a prompt at login with no
+        // context is easy to deny, and the denial is hard to undo.
+        reload()
     }
 
     func requestAccess() async {

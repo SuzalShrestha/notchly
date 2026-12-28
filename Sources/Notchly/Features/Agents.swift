@@ -798,9 +798,9 @@ struct HookTarget {
         HookTarget(harness: .droid, path: ".factory/settings.json", events: claudeEvents, homes: [".factory"], agent: "droid"),
     ]
 
-    var url: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(path) }
+    var url: URL { AppPaths.home.appendingPathComponent(path) }
     var isPresent: Bool {
-        let home = FileManager.default.homeDirectoryForCurrentUser
+        let home = AppPaths.home
         return homes.contains { FileManager.default.fileExists(atPath: home.appendingPathComponent($0).path) }
     }
 

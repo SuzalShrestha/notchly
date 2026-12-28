@@ -26,12 +26,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
-        if CommandLine.arguments.contains("--selftest") { Features.selfTest(); exit(0) }
+        if CommandLine.arguments.contains("--selftest") { Features.selfTest(); AppPaths.cleanUpTestRun(); exit(0) }
         if let i = CommandLine.arguments.firstIndex(of: "--pet-reel"), i + 1 < CommandLine.arguments.count {
-            Snapshot.reel(to: CommandLine.arguments[i + 1]); exit(0)
+            Snapshot.reel(to: CommandLine.arguments[i + 1]); AppPaths.cleanUpTestRun(); exit(0)
         }
         if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
-            Snapshot.run(to: CommandLine.arguments[i + 1]); exit(0)
+            Snapshot.run(to: CommandLine.arguments[i + 1]); AppPaths.cleanUpTestRun(); exit(0)
         }
         // One notch owner: a second copy (e.g. `open -n`) would stack panels and steal the agent socket.
         if let id = Bundle.main.bundleIdentifier,
@@ -45,8 +45,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updateHotKeys()
         if CommandLine.arguments.contains("--install-update") { Updates.installLatestNow() } else { Updates.start() }
         // First launch: an agent app has no Dock icon or window, so greet with the welcome tour.
-        if !UserDefaults.standard.bool(forKey: "didShowWelcome") || CommandLine.arguments.contains("--onboarding") {
-            UserDefaults.standard.set(true, forKey: "didShowWelcome")
+        if !AppPaths.defaults.bool(forKey: "didShowWelcome") || CommandLine.arguments.contains("--onboarding") {
+            AppPaths.defaults.set(true, forKey: "didShowWelcome")
             showOnboarding()
         }
         // Escape in a notch text field ends editing; a second Escape closes the open notch.

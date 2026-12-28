@@ -1,5 +1,36 @@
 import SwiftUI
 
+/// Where Notchly keeps its state. A test or dev run gets its own folder, so it never touches the installed app's
+/// data, preferences or agent hook files: `NOTCHLY_HOME=<dir>` for a launched dev build, and a temporary folder for
+/// `--selftest`, `--snapshot` and `--pet-reel`. (A HOME override is not enough: Foundation ignores it.)
+enum AppPaths {
+    static let isTestRun = ["--selftest", "--snapshot", "--pet-reel"].contains { CommandLine.arguments.contains($0) }
+
+    /// nil in a normal run.
+    static let sandbox: URL? = {
+        if let dir = ProcessInfo.processInfo.environment["NOTCHLY_HOME"], !dir.isEmpty {
+            return URL(fileURLWithPath: dir, isDirectory: true)
+        }
+        guard isTestRun else { return nil }
+        return FileManager.default.temporaryDirectory.appendingPathComponent("notchly-test-\(getpid())", isDirectory: true)
+    }()
+
+    /// The user's home, or the sandbox that stands in for it (agent hook files, AI usage logs).
+    static var home: URL { sandbox ?? FileManager.default.homeDirectoryForCurrentUser }
+
+    /// Preferences: the app's own domain, or a plist inside the sandbox.
+    nonisolated(unsafe) static let defaults: UserDefaults = {
+        guard let sandbox else { return .standard }
+        return UserDefaults(suiteName: sandbox.appendingPathComponent("Preferences/notchly").path) ?? .standard
+    }()
+
+    /// Deletes the temporary folder of a test run (not a NOTCHLY_HOME folder, which the caller owns).
+    static func cleanUpTestRun() {
+        guard isTestRun, ProcessInfo.processInfo.environment["NOTCHLY_HOME"] == nil, let sandbox else { return }
+        try? FileManager.default.removeItem(at: sandbox)
+    }
+}
+
 /// One JSON-encoded UserDefaults key per settings struct — same pattern as NotchNook
 /// (`generalSettings`, `clipboardSettings`, …). A decode failure falls back to the default.
 @MainActor @Observable
@@ -9,11 +40,11 @@ final class Setting<Value: Codable & Equatable> {
 
     init(_ key: String, default value: Value) {
         self.key = key
-        let data = UserDefaults.standard.data(forKey: key)
+        let data = AppPaths.defaults.data(forKey: key)
         if let data, let decoded = Self.decode(data, default: value) {
             self.value = decoded
         } else {
-            if let data { UserDefaults.standard.set(data, forKey: key + ".undecodable") }
+            if let data { AppPaths.defaults.set(data, forKey: key + ".undecodable") }
             self.value = value
         }
     }
@@ -29,7 +60,7 @@ final class Setting<Value: Codable & Equatable> {
     }
 
     private func save() {
-        if let data = try? JSONEncoder().encode(value) { UserDefaults.standard.set(data, forKey: key) }
+        if let data = try? JSONEncoder().encode(value) { AppPaths.defaults.set(data, forKey: key) }
     }
 
     func binding<T>(_ keyPath: WritableKeyPath<Value, T>) -> Binding<T> {
@@ -40,8 +71,9 @@ final class Setting<Value: Codable & Equatable> {
 /// Small JSON file store in Application Support for feature data (tray, clipboard, todos, …).
 enum DataFile {
     static let folder: URL = {
-        let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Notchly", isDirectory: true)
+        let url = AppPaths.sandbox?.appendingPathComponent("Application Support/Notchly", isDirectory: true)
+            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent("Notchly", isDirectory: true)
         let fm = FileManager.default
         try? fm.createDirectory(at: url, withIntermediateDirectories: true)
         // Owner only: clipboard history, notes and the agent socket live here (also tightens older installs).

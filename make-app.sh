@@ -1,6 +1,8 @@
 #!/bin/zsh
 # Build Notchly.app (release) with the macOS 26.5 SDK and ad-hoc sign it.
 # usage: ./make-app.sh [--run]
+# NOTCHLY_BUNDLE_ID=com.sujal.notchly.dev ./make-app.sh  builds a dev copy with its own preferences and single-instance
+# check; launch it with NOTCHLY_HOME=<dir> so its data and agent hook files stay in that folder.
 set -euo pipefail
 cd "${0:A:h}"
 # Command Line Tools only: the macOS 27 SDK needs the @State macro plugin that ships with Xcode, so use 26.5.
@@ -20,14 +22,19 @@ APP=build/Notchly.app
 rm -rf $APP && mkdir -p $APP/Contents/MacOS $APP/Contents/Resources
 cp $BIN $APP/Contents/MacOS/Notchly
 cp Info.plist $APP/Contents/Info.plist
+if [[ -n ${NOTCHLY_BUNDLE_ID:-} ]]; then
+  /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $NOTCHLY_BUNDLE_ID" -c "Set :CFBundleName Notchly Dev" $APP/Contents/Info.plist
+fi
 # Hardened runtime: without it DYLD_INSERT_LIBRARIES works, and injected code would inherit Notchly's
 # Calendar, Camera, Location and Automation permissions. The runtime blocks those resources unless
 # Notchly.entitlements lists them (keep comments out of that file: AMFI's plist parser rejects them).
 codesign --force --options runtime --sign - --entitlements Notchly.entitlements $APP
 echo "built $APP"
 if [[ ${1:-} == --run ]]; then
-  pkill -x Notchly || true
+  # Stop only this build's copy: `pkill -x Notchly` would also quit the copy installed in /Applications.
+  BIN_PATH="$PWD/$APP/Contents/MacOS/Notchly"
+  pkill -f "^$BIN_PATH" || true
   # LaunchServices keeps the killed instance registered for a moment; plain open then fails with -600.
-  while pgrep -xq Notchly; do sleep 0.1; done
+  while pgrep -qf "^$BIN_PATH"; do sleep 0.1; done
   open -n $APP
 fi

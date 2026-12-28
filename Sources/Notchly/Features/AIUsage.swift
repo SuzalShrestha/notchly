@@ -9,7 +9,7 @@ enum AIProvider: String, Codable, CaseIterable, Identifiable {
     var symbol: String { self == .claude ? "asterisk" : "hexagon" }
     var tint: Color { self == .claude ? Color(hex: 0xD97757) : .white }
     var root: URL {
-        let home = FileManager.default.homeDirectoryForCurrentUser
+        let home = AppPaths.home
         return self == .claude ? home.appendingPathComponent(".claude/projects") : home.appendingPathComponent(".codex/sessions")
     }
 }
