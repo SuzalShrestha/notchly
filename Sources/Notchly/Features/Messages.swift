@@ -72,7 +72,7 @@ final class MessagesStore {
     }
 
     // Pass values as Apple event descriptors. Neither value enters script source or a process argument.
-    static let script = """
+    nonisolated static let script = """
     on replytochat(chatID, replyText)
         tell application "Messages"
             set destinationChat to chat id chatID
@@ -81,7 +81,7 @@ final class MessagesStore {
         end tell
     end replytochat
     """
-    static func event(_ chat: String, _ text: String) -> NSAppleEventDescriptor {
+    nonisolated static func event(_ chat: String, _ text: String) -> NSAppleEventDescriptor {
         let call = NSAppleEventDescriptor(eventClass: AEEventClass(kASAppleScriptSuite), eventID: AEEventID(kASSubroutineEvent),
                                           targetDescriptor: nil, returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
         call.setParam(.init(string: "replytochat"), forKeyword: AEKeyword(keyASSubroutineName))
@@ -92,15 +92,22 @@ final class MessagesStore {
         return call
     }
 
-    func send(_ chat: String, _ body: String) -> Bool {
+    func send(_ chat: String, _ body: String) async -> Bool {
         guard enabled, AppPaths.layout.isRelease, !sending, lines.contains(where: { $0.chat == chat }),
               !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         sending = true
         defer { sending = false }
-        var error: NSDictionary?
-        guard let handler = NSAppleScript(source: Self.script) else { issue = "Cannot start Messages Automation."; return false }
-        _ = handler.executeAppleEvent(Self.event(chat, body), error: &error)
-        guard error == nil else {
+        let ticket = generation
+        let sent = await withCheckedContinuation { continuation in
+            MediaService.queue.async {
+                var error: NSDictionary?
+                guard let handler = NSAppleScript(source: Self.script) else { continuation.resume(returning: false); return }
+                _ = handler.executeAppleEvent(Self.event(chat, body), error: &error)
+                continuation.resume(returning: error == nil)
+            }
+        }
+        guard enabled, ticket == generation else { return sent }
+        guard sent else {
             issue = "Reply not confirmed. Check Messages and Privacy & Security → Automation → Notchly before retrying."
             return false
         }
@@ -135,6 +142,8 @@ final class MessagesStore {
 }
 
 struct MessagesPanel: View {
+    @Environment(NotchModel.self) private var notch: NotchModel?
+    @FocusState private var composing: Bool
     var preview: [ChatLine]? = nil
     @State private var selected: String?
     @State private var draft = ""
@@ -177,8 +186,13 @@ struct MessagesPanel: View {
                         }
                     }
                     HStack {
-                        TextField("Reply to " + line.name, text: $draft).textFieldStyle(.roundedBorder)
-                        Button("Send") { if store.send(current, draft) { draft = "" } }
+                        TextField("Reply to " + line.name, text: $draft).focused($composing).textFieldStyle(.roundedBorder)
+                        Button("Send") {
+                            let reply = draft
+                            Task { @MainActor in
+                                if await store.send(current, reply), selected == current, draft == reply { draft = "" }
+                            }
+                        }
                             .buttonStyle(FilledButtonStyle(compact: true))
                             .disabled(store.sending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             .accessibilityLabel("Send reply to " + line.name)
@@ -186,6 +200,8 @@ struct MessagesPanel: View {
                 } else if store.issue == nil { Text("No recent messages").font(Theme.caption) }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }.foregroundStyle(.white).padding(Space.s).background(Theme.card, in: RoundedRectangle(cornerRadius: Radius.card))
+        .onChange(of: composing) { notch?.keyboardPinned = composing }
+        .onDisappear { if composing { notch?.keyboardPinned = false } }
         .onAppear {
             selected = threads.first?.chat
             if preview == nil { store.refresh() }

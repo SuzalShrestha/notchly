@@ -78,7 +78,8 @@ enum DirectVideo {
             precondition(url(invalid) == nil)
         }
         precondition(url("https://example.com/A.M4V?token=x") != nil)
-        let dir = DataFile.folder.appendingPathComponent("video-test")
+        let dir = DataFile.folder.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
         try! FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let source = dir.appendingPathComponent("sample.mp4")
         try! await FileConverter.makeMovie(source, audio: true)
@@ -101,7 +102,9 @@ enum DirectVideo {
                 defer { close(client) }
                 var request = [UInt8](repeating:0,count:4096)
                 _ = read(client,&request,request.count)
-                if n == 2 { started.signal(); Thread.sleep(forTimeInterval: 0.5); continue }
+                var one: Int32 = 1
+                setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
+                if n == 2 { started.signal(); Thread.sleep(forTimeInterval: 0.5) }
                 let reply = Data("HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nContent-Length: \(contents.count)\r\nConnection: close\r\n\r\n".utf8) + contents
                 try? FileHandle(fileDescriptor:client,closeOnDealloc:false).write(contentsOf: reply)
             }
@@ -114,11 +117,16 @@ enum DirectVideo {
         let duration = try! await AVURLAsset(url:clip).load(.duration).seconds
         precondition(abs(duration-0.5) < 0.08)
         let task = Task.detached { try await fetch(link,start:nil,end:nil,folder:dir) }
-        let ready = await Task.detached { started.wait(timeout: .now()+5) == .success }.value
+        let ready = await withCheckedContinuation { continuation in
+            DispatchQueue.global().async { continuation.resume(returning: started.wait(timeout: .now()+5) == .success) }
+        }
         precondition(ready)
         task.cancel()
-        let cancelled = try? await task.value
-        precondition(cancelled == nil && (try! FileManager.default.contentsOfDirectory(atPath:dir.path)).count == 3)
+        do { _ = try await task.value; preconditionFailure("cancelled request completed") }
+        catch is CancellationError {}
+        catch let failure as URLError where failure.code == .cancelled {}
+        catch { preconditionFailure("unexpected cancellation result: \(error)") }
+        precondition((try! FileManager.default.contentsOfDirectory(atPath:dir.path)).count == 3)
         if let item = TrayStore.shared.files.first(where: { $0.url == whole }) { TrayStore.shared.remove(item.id) }
         print("video loopback: original in temporary Tray, trimmed to \(duration)s, in-flight cancellation left no file")
     }
@@ -159,15 +167,18 @@ final class VideoTransfer {
 }
 
 struct VideoForm: View {
+    @Environment(NotchModel.self) private var notch: NotchModel?
+    private enum Field { case link, start, end }
+    @FocusState private var focused: Field?
     var body: some View {
         @Bindable var state = VideoTransfer.shared
         VStack(alignment: .leading, spacing: Space.s) {
             WidgetHeader(symbol: "arrow.down.circle", title: "Download video", trailing: "MP4 · MOV · M4V")
-            TextField("Direct video URL", text: $state.link).disabled(state.task != nil)
+            TextField("Direct video URL", text: $state.link).focused($focused, equals: .link).disabled(state.task != nil)
             HStack {
                 Text("Trim in seconds").font(Theme.caption)
-                TextField("Start", text:$state.start).frame(width:72).disabled(state.task != nil)
-                TextField("End", text:$state.end).frame(width:72).disabled(state.task != nil)
+                TextField("Start", text:$state.start).focused($focused, equals: .start).frame(width:72).disabled(state.task != nil)
+                TextField("End", text:$state.end).focused($focused, equals: .end).frame(width:72).disabled(state.task != nil)
                 Spacer()
                 if let task = state.task {
                     ProgressView().controlSize(.small)
@@ -179,6 +190,9 @@ struct VideoForm: View {
             }
             Text(state.message ?? "Leave both times blank to keep the full video.").font(Theme.caption)
                 .foregroundStyle(state.message == nil ? Theme.secondaryText : Theme.warning)
-        }.textFieldStyle(.roundedBorder).foregroundStyle(.white).padding(Space.m).background(Theme.card,in: RoundedRectangle(cornerRadius: Radius.card))
+        }
+        .onChange(of: focused) { notch?.keyboardPinned = focused != nil }
+        .onDisappear { if focused != nil { notch?.keyboardPinned = false } }
+        .textFieldStyle(.roundedBorder).foregroundStyle(.white).padding(Space.m).background(Theme.card,in: RoundedRectangle(cornerRadius: Radius.card))
     }
 }

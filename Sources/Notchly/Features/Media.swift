@@ -137,7 +137,7 @@ final class MediaService {
     @ObservationIgnored private var polling = false
     @ObservationIgnored private var lyricsCache: [String: LyricsLookupResult] = [:]
     /// NSAppleScript is not thread safe: every script runs on this one serial queue.
-    nonisolated private static let queue = DispatchQueue(label: "notchly.media.applescript")
+    nonisolated static let queue = DispatchQueue(label: "notchly.media.applescript")
 
     func start() {
         guard timer == nil else { return }
