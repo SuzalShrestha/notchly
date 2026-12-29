@@ -63,6 +63,11 @@ enum Snapshot {
             Settings.general.value.openLook = .black
         }
 
+        let editor = NotchModel(screenID: 0, notchSize: notch, hasPhysicalNotch: true)
+        editor.isOpen = true
+        editor.editingWidgets = true
+        renderHosted("edit-widgets", editor)
+
         // Drag Shelf, empty and holding files; drawn by AppKit (its drop target is an AppKit view).
         func hosted(_ name: String, size: CGSize = CGSize(width: 260, height: 174), view: AnyView? = nil) {
             let view = view ?? AnyView(DragShelfView().frame(width: 236, height: 150))

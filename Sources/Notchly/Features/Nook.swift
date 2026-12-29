@@ -29,6 +29,11 @@ enum Features {
         check("notch geometry") { NotchGeometry.selfTest() }
         check("drag shelf shake") { DragShelfStore.selfTest() }
         check("nook move") {
+            let row: [NookWidget] = [.calendar, .weather, .timer]
+            precondition(NookFeature.reordered(row, moving: .timer, onto: .calendar) == [.timer, .calendar, .weather])
+            precondition(NookFeature.reordered(row, moving: .calendar, onto: .timer) == [.weather, .timer, .calendar])
+            precondition(NookFeature.reordered(row, moving: .media, onto: .timer) == row)
+            precondition(NookFeature.reordered(row, moving: .timer, onto: .timer) == row)
             precondition(NookFeature.moved([.media, .calendar, .timer], .calendar, by: 1) == [.media, .timer, .calendar])
             precondition(NookFeature.moved([.media, .calendar], .media, by: -1) == [.media, .calendar])
         }
@@ -124,6 +129,13 @@ struct NookSettings: Codable, Equatable {
 enum NookFeature {
     static let settings = Setting("nookSettings", default: NookSettings())
 
+    static func reordered(_ list: [NookWidget], moving source: NookWidget, onto target: NookWidget) -> [NookWidget] {
+        guard let from = list.firstIndex(of: source), let to = list.firstIndex(of: target) else { return list }
+        var result = list
+        result.insert(result.remove(at: from), at: to)
+        return result
+    }
+
     /// Moves a widget one place left (-1) or right (+1) in the Nook row.
     static func move(_ w: NookWidget, by step: Int) {
         withAnimation(Motion.snappy) { settings.value.enabledWidgets = moved(settings.value.enabledWidgets, w, by: step) }
@@ -138,10 +150,15 @@ enum NookFeature {
 }
 
 struct NookView: View {
+    @Environment(NotchModel.self) private var model
     var body: some View {
         let widgets = NookFeature.settings.value.enabledWidgets
-        if widgets.isEmpty {
-            EmptyState(symbol: "square.grid.2x2", title: "Your Nook is empty", subtitle: "Add widgets in Settings → Nook.")
+        if model.editingWidgets {
+            WidgetEditor()
+        } else if widgets.isEmpty {
+            EmptyState(symbol: "square.grid.2x2", title: "Your Nook is empty") {
+                Button("Add Widgets") { model.editingWidgets = true }.buttonStyle(GhostButtonStyle(compact: true))
+            }
         } else {
             GeometryReader { geo in
                 let gap: CGFloat = 10
@@ -151,7 +168,7 @@ struct NookView: View {
                 let row = HStack(spacing: gap) {
                     ForEach(widgets) { w in
                         NookWidgetView(widget: w).frame(width: w.units * unit, height: geo.size.height)
-                            .contextMenu { NookWidgetMenu(widget: w) }
+                            .contextMenu { NookWidgetMenu(widget: w, model: model) }
                     }
                 }
                 if unit > fitUnit {
@@ -164,9 +181,84 @@ struct NookView: View {
     }
 }
 
+/// A drag is valid only inside the editor that started it.
+private struct WidgetEditor: View {
+    @Environment(NotchModel.self) private var model
+    @State private var token = UUID().uuidString
+    @State private var target: NookWidget?
+
+    var body: some View {
+        let settings = NookFeature.settings
+        let row = settings.value.enabledWidgets
+        let available = NookWidget.allCases.filter { !row.contains($0) }
+        VStack(alignment: .leading, spacing: Space.s) {
+            HStack(spacing: Space.m) {
+                Text("Your widgets").font(Theme.title(13))
+                Text(row.isEmpty ? "Choose a widget below" : "Drag to reorder or choose a widget below to add it").font(Theme.caption).foregroundStyle(Theme.secondaryText)
+                Spacer()
+                Button("Done") { withAnimation(Motion.snappy) { model.editingWidgets = false } }
+                    .buttonStyle(FilledButtonStyle(compact: true))
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Space.s) {
+                    ForEach(row) { widget in
+                        HStack(spacing: Space.s) {
+                            Label(widget.title, systemImage: widget.symbol).font(Theme.title(12))
+                            RoundButton(symbol: "minus", size: 19, label: "Remove " + widget.title) {
+                                withAnimation(Motion.snappy) { settings.value.enabledWidgets.removeAll { $0 == widget } }
+                            }
+                        }
+                        .padding(.horizontal, Space.m).frame(height: 38)
+                        .background(target == widget ? Theme.chipHover : Theme.card, in: RoundedRectangle(cornerRadius: 10))
+                        .draggable(token + widget.rawValue)
+                        .dropDestination(for: String.self) { values, _ in
+                            guard values.count == 1, let source = row.first(where: { token + $0.rawValue == values[0] }) else { return false }
+                            withAnimation(Motion.snappy) {
+                                settings.value.enabledWidgets = NookFeature.reordered(settings.value.enabledWidgets, moving: source, onto: widget)
+                            }
+                            return true
+                        } isTargeted: { over in target = over ? widget : nil }
+                        .contextMenu { NookWidgetMenu(widget: widget, model: model) }
+                        .accessibilityAction(named: "Move left") { NookFeature.move(widget, by: -1) }
+                        .accessibilityAction(named: "Move right") { NookFeature.move(widget, by: 1) }
+                    }
+                }
+            }
+            .frame(height: 38)
+            Divider()
+            if available.isEmpty {
+                Text("All widgets are in your Nook").font(Theme.caption).foregroundStyle(Theme.secondaryText)
+            } else {
+                ScrollView(.horizontal) {
+                    HStack(spacing: Space.s) {
+                        ForEach(available) { widget in
+                            Button {
+                                guard !settings.value.enabledWidgets.contains(widget) else { return }
+                                withAnimation(Motion.snappy) { settings.value.enabledWidgets.append(widget) }
+                            } label: {
+                                VStack(spacing: Space.xs) {
+                                    Image(systemName: widget.symbol).font(.system(size: 15, weight: .medium))
+                                    Text(widget.title).font(Theme.caption).lineLimit(1).minimumScaleFactor(0.9)
+                                }
+                                .frame(width: 62, height: 48)
+                                .background(Theme.chip, in: RoundedRectangle(cornerRadius: 10))
+                            }
+                            .buttonStyle(PressableStyle())
+                            .accessibilityLabel("Add " + widget.title)
+                            .help("Add " + widget.title)
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
 /// Right-click on a widget: arrange the Nook in place.
 private struct NookWidgetMenu: View {
     let widget: NookWidget
+    let model: NotchModel
     var body: some View {
         let s = NookFeature.settings
         let list = s.value.enabledWidgets
@@ -175,8 +267,10 @@ private struct NookWidgetMenu: View {
         Button("Move Right") { NookFeature.move(widget, by: 1) }.disabled(i == list.count - 1)
         Divider()
         Button("Remove \(widget.title)") { withAnimation(Motion.snappy) { s.value.enabledWidgets.removeAll { $0 == widget } } }
-        Divider()
-        Button("Add Widgets…") { AppDelegate.shared?.openSettings(.nook) }
+        if !model.editingWidgets {
+            Divider()
+            Button("Edit Widgets…") { model.editingWidgets = true }
+        }
     }
 }
 

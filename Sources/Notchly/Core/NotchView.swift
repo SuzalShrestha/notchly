@@ -77,6 +77,11 @@ private struct TopBar: View {
         HStack(spacing: 8) {
             NavigationDock(model: model)
             Spacer(minLength: model.hasPhysicalNotch ? model.notchSize.width + 16 : 16)
+            if model.mode == .nook, !model.editingWidgets {
+                RoundButton(symbol: "slider.horizontal.3", size: 24, label: "Edit widgets") {
+                    withAnimation(Motion.snappy) { model.editingWidgets = true }
+                }
+            }
             TopBarStatus()
             RoundButton(symbol: "gearshape.fill", size: 24) { AppDelegate.shared?.showSettings() }
         }
