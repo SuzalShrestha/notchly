@@ -93,6 +93,14 @@ enum Snapshot {
             try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("\(name).png"))
             print("wrote", name)
         }
+        hosted("organization-usage", size: CGSize(width: 236, height: 180), view: AnyView(WidgetCard {
+            VStack(alignment: .leading, spacing: Space.s) {
+                WidgetHeader(symbol: "sparkles", title: "AI Usage")
+                OrganizationSummary(provider: .anthropic, report: OrganizationReport(tokens: 23100, dollars: 3.72, rate: "Demo · 50 requests/min"),
+                                    local: AIProviderStatus(provider: .codex, detected: true, tokenCost: .init(todayTokens: 2300, last30DaysTokens: 64000)))
+            }.foregroundStyle(.white)
+        }.background(Color.black)))
+        hosted("organization-connect", size: CGSize(width: 550, height: 238), view: AnyView(OrganizationCard()))
         hosted("video-download", size: CGSize(width: 712, height: 176), view: AnyView(VideoForm()))
         hosted("app-mixer", size: CGSize(width: 712, height: 184), view: AnyView(MixerPanel(preview: [
             MixChannel(id: 1, name: "Music", gain: 0.64), MixChannel(id: 2, name: "Safari", gain: 0.35),

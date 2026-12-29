@@ -23,15 +23,16 @@ struct PathLayout: Equatable {
     let userHome: URL
     /// A release build outside Applications: ask to move it, and keep updates and the login item off.
     var outsideApplications = false
+    var testRun = false
 
     /// The decision. `temp` and `pid` only name the throwaway folder of a test run.
     static func resolve(bundleID: String?, bundlePath: String, releaseMarker: String?, environment: [String: String],
                         arguments: [String], userHome: URL, temp: URL, pid: Int32) -> PathLayout {
         if let dir = environment["NOTCHLY_HOME"], !dir.isEmpty {
-            return PathLayout(sandbox: URL(fileURLWithPath: dir, isDirectory: true).standardizedFileURL, userHome: userHome)
+            return PathLayout(sandbox: URL(fileURLWithPath: dir, isDirectory: true).standardizedFileURL, userHome: userHome, testRun: isTestRun(arguments))
         }
         if isTestRun(arguments) {
-            return PathLayout(sandbox: temp.appendingPathComponent("notchly-test-\(pid)", isDirectory: true), userHome: userHome)
+            return PathLayout(sandbox: temp.appendingPathComponent("notchly-test-\(pid)", isDirectory: true), userHome: userHome, testRun: true)
         }
         if bundleID == releaseBundleID, releaseMarker == markerValue {
             let inApps = isInApplications(bundlePath: bundlePath, userHome: userHome)
@@ -57,6 +58,11 @@ struct PathLayout: Equatable {
     }
 
     var isRelease: Bool { sandbox == nil }
+    var keychainService: String {
+        let base = Self.releaseBundleID + ".organization-usage"
+        guard let sandbox else { return base }
+        return base + (testRun ? ".test." : ".dev.") + sandbox.path
+    }
     /// Stands in for ~ for agent hook files and AI usage logs.
     var home: URL { sandbox ?? userHome }
     var dataFolder: URL {

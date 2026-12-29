@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             Task { @MainActor in
                 await FileConverter.selfTest()
                 await DirectVideo.selfTest()
+                await OrganizationUsage.selfTest()
                 await ApprovalStore.selfTest()
                 Features.selfTest()
                 AppPaths.cleanUpTestRun()

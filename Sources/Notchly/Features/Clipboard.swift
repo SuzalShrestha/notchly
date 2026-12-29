@@ -233,7 +233,8 @@ final class ClipboardStore {
                                   contentHash: ClipboardParse.hash(Data(("file:" + paths.joined(separator: "\n")).utf8))), nil)
         }
         if let text = pb.string(forType: .string), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            guard text.utf8.count <= ClipboardSettings.maxTextBytes else { return nil }
+            guard text.utf8.count <= ClipboardSettings.maxTextBytes,
+                  !text.contains("sk-admin-"), !text.contains("sk-ant-admin") else { return nil }
             let hash = ClipboardParse.hash(Data(("text:" + text).utf8))
             if let hex = ClipboardParse.color(text) {
                 return (ClipboardItem(rawType: .color, textContent: text, colorHex: hex, contentHash: hash, byteCount: text.utf8.count), nil)
@@ -362,6 +363,9 @@ enum ClipboardFeature {
         // Capture from a private pasteboard (the user's general pasteboard is not touched).
         let pb = NSPasteboard(name: .init("app.notchly.selftest"))
         func put(_ write: () -> Void) -> ClipboardItem.Kind? { pb.clearContents(); write(); return ClipboardStore.capture(pb)?.0.rawType }
+        for prefix in ["sk-admin-", "sk-ant-admin"] {
+            precondition(put { pb.setString(prefix + "fixture", forType: .string) } == nil)
+        }
         precondition(put { pb.setString("hello world", forType: .string) } == .text)
         precondition(put { pb.setString("https://apple.com", forType: .string) } == .link)
         precondition(put { pb.setString("#0A84FF", forType: .string) } == .color)

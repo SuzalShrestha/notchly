@@ -1242,6 +1242,7 @@ struct AgentsPane: View {
                 }
                 .padding(.vertical, 12)
             }
+            OrganizationCard()
             SettingsCard(title: "Agents") {
                 ForEach(Array(HookTarget.all.enumerated()), id: \.offset) { i, t in
                     if i > 0 { Divider() }

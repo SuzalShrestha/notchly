@@ -154,6 +154,7 @@ final class AIUsageStore {
     }
 
     func refresh() {
+        if !AppPaths.isTestRun { Task { await OrganizationUsage.shared.refresh() } }
         AIUsageScanner.queue.async {
             let result = AIProvider.allCases.map { AIUsageScanner.scan($0) }
             DispatchQueue.main.async { MainActor.assumeIsolated { AIUsageStore.shared.statuses = result } }
@@ -183,7 +184,9 @@ struct AIUsageWidget: View {
             VStack(alignment: .leading, spacing: 8) {
                 WidgetHeader(symbol: "sparkles", title: "AI Usage",
                              trailing: store.detected.count > 1 ? "\(store.detected.count) tools" : nil)
-                if let s = store.current {
+                if let provider = OrganizationUsage.shared.provider {
+                    OrganizationSummary(provider: provider, report: OrganizationUsage.shared.report, local: store.current)
+                } else if let s = store.current {
                     let t = s.tokenCost
                     let avg = Double(t.last30DaysTokens) / 30
                     HStack(spacing: 10) {

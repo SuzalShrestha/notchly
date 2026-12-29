@@ -47,6 +47,17 @@ func current(_ c: Case) -> PathLayout {
                        userHome: home, temp: temp, pid: 1)
 }
 
+let releaseService = PathLayout(sandbox: nil, userHome: home).keychainService
+for c in cases {
+    precondition((current(c).keychainService == releaseService) == c.release)
+}
+let devServices = Set(cases.filter { !$0.release && $0.args.count == 1 }.map { current($0).keychainService })
+precondition(cases.filter { $0.args.count > 1 }.allSatisfy { !devServices.contains(current($0).keychainService) })
+let overriddenTest = PathLayout.resolve(bundleID: nil, bundlePath: worktree, releaseMarker: nil,
+    environment: ["NOTCHLY_HOME": "/tmp/nh"], arguments: ["Notchly", "--snapshot"], userHome: home, temp: temp, pid: 1)
+precondition(!devServices.contains(overriddenTest.keychainService) && overriddenTest.keychainService != releaseService)
+print("Keychain services isolated for release, development and test layouts")
+
 func check(_ label: String, _ rule: (Case) -> PathLayout) -> Int {
     print("== \(label)")
     let real = PathLayout.realPaths(userHome: home)
