@@ -45,6 +45,7 @@ enum Features {
         }
         precondition(ran == ["notch geometry", "drag shelf shake", "nook move", "login item gate", "text contrast"], "\(ran)")
         print("selftest checks: " + ran.joined(separator: ", "))
+        RemotePlayer.selfTest()
         MediaFeature.selfTest()
         TrayFeature.selfTest()
         ClipboardFeature.selfTest()

@@ -120,8 +120,7 @@ struct NowPlaying: Equatable {
     }
 }
 
-// ponytail: Apple Music and Spotify only, polled through AppleScript once per second. Other notch apps reach
-// MediaRemote (system-wide: browsers, Podcasts, …) through a perl adapter; add that if other sources matter.
+// Prefer a currently playing native bridge so artwork and player-specific controls stay available.
 @MainActor @Observable
 final class MediaService {
     static let shared = MediaService()
@@ -167,6 +166,7 @@ final class MediaService {
     func next() { send("next track") }
     func previous() { send("previous track") }
     func seek(to time: TimeInterval) {
+        if track?.source == .systemWide { RemotePlayer.seek(time); return }
         // AppleScript reads "12.5" in every locale; keep sub-second precision.
         send("set player position to \(String(format: "%.2f", max(0, time)))")
         track?.elapsed = time; anchor = Date()
@@ -174,6 +174,7 @@ final class MediaService {
 
     private func send(_ command: String) {
         guard let s = track?.source else { return }
+        if s == .systemWide { RemotePlayer.control(command); return }
         let src = "if application \"\(s.appName)\" is running then tell application \"\(s.appName)\" to \(command)"
         Self.queue.async {
             _ = Shell.appleScript(src)
@@ -189,7 +190,7 @@ final class MediaService {
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
         // A sandboxed dev run sends no Apple Events: each would ask the user for Automation access for the dev copy.
         let sources = AppPaths.sandbox != nil ? [] : [MediaSource.spotify, .appleMusic].filter { running.contains($0.bundleID) }
-        guard !sources.isEmpty else { if !deniedSources.isEmpty { deniedSources = [] }; apply(nil); return }
+        guard AppPaths.sandbox == nil else { if !deniedSources.isEmpty { deniedSources = [] }; apply(nil); return }
         let preferred = MediaFeature.settings.value.preferredSource
         polling = true
         Self.queue.async {
@@ -199,7 +200,8 @@ final class MediaService {
                 if r.error == Shell.notPermitted { denied.append(s) }
                 if let p = r.value.flatMap({ NowPlaying(parsing: $0, source: s) }) { found.append(p) }
             }
-            let pick = found.first { $0.isPlaying } ?? found.first { $0.source == preferred } ?? found.first
+            let local = found.first { $0.isPlaying } ?? found.first { $0.source == preferred } ?? found.first
+            let pick = RemotePlayer.choose(local, remote: local?.isPlaying == true ? nil : RemotePlayer.current())
             Task { @MainActor [denied] in
                 let me = MediaService.shared
                 me.polling = false
@@ -214,7 +216,7 @@ final class MediaService {
         if new != track { track = new; anchor = Date() }
         if changed {
             artwork = nil; tint = .white; lyrics = nil
-            if let new { loadArtwork(new); loadLyrics(new) }
+            if let new, new.source != .systemWide { loadArtwork(new); loadLyrics(new) }
         }
         updateLiveActivity()
     }
@@ -262,7 +264,8 @@ final class MediaService {
         } else if t.source == .appleMusic {
             // Raw bytes straight from the Apple Event descriptor; no temp file needed.
             Self.queue.async {
-                let src = "if application \"Music\" is running then tell application \"Music\" to return raw data of artwork 1 of current track"
+                if s == .systemWide { RemotePlayer.control(command); return }
+        let src = "if application \"Music\" is running then tell application \"Music\" to return raw data of artwork 1 of current track"
                 var err: NSDictionary?
                 let data = NSAppleScript(source: src)?.executeAndReturnError(&err).data
                 set(err == nil ? data.flatMap { UntrustedImage.thumbnail($0) } : nil)
@@ -468,11 +471,11 @@ private struct Transport: View {
 private struct SourceChip: View {
     let source: MediaSource
     var body: some View {
-        let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: source.bundleID)
+        let url = source == .systemWide ? nil : NSWorkspace.shared.urlForApplication(withBundleIdentifier: source.bundleID)
         Button { if let url { NSWorkspace.shared.openApplication(at: url, configuration: .init()) } } label: {
             HStack(spacing: 5) {
                 if let url { Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().frame(width: 14, height: 14) }
-                Text(source.title)
+                Text(source == .systemWide ? "Now Playing" : source.title)
             }
             .font(Theme.caption.weight(.semibold))
             .foregroundStyle(Theme.secondaryText)

@@ -1,0 +1,9 @@
+ProductName:		macOS
+ProductVersion:		27.3.1
+BuildVersion:		26C91
+MRMediaRemoteGetNowPlayingInfo true
+MRMediaRemoteGetPlaybackQueue false
+MRMediaRemoteSendCommand true
+MRMediaRemoteSetElapsedTime true
+nil payload: true keys: 0 title present: false
+queue-related fields: []
