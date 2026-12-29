@@ -18,6 +18,7 @@ Include the Notchly version, macOS version and steps to reproduce. You should ge
   unexpected request, use Ask in Terminal and confirm the request in the original agent. A one-time decision
   does not change future permissions. No response leaves the decision to the agent.
 - Clipboard history and its image files in `~/Library/Application Support/Notchly/clipboard`.
+- Optional organization reports use an Admin key entered in a secure field. Requests go only to the selected provider on api.openai.com or api.anthropic.com over HTTPS and reject redirects. Keys use separate Keychain services for release and development. Disconnect before uninstalling.
 - Network requests to Open-Meteo, LRCLIB, Spotify artwork and the GitHub releases API.
 
 ## What Notchly protects, and what it cannot
@@ -25,7 +26,7 @@ Include the Notchly version, macOS version and steps to reproduce. You should ge
 - The data folder `~/Library/Application Support/Notchly` is owner-only (0700) and its files 0600. Clipboard history is
   left out of Time Machine.
 - Clipboard history skips items marked concealed, transient or auto-generated, and anything copied in a known password
-  manager, while **Skip passwords** is on. Anything else you copy (for example an API key in a terminal) is kept as plain
+  manager, while **Skip passwords** is on. Text containing the supported Admin key prefixes is always skipped. Anything else you copy (for example an API key in a terminal) is kept as plain
   text for the retention period. Add apps to the excluded list, or shorten retention, if that matters to you.
 - The app runs with the hardened runtime, so other programs cannot inject code into it to borrow its Calendar, Camera,
   Location or Automation permissions.

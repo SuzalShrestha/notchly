@@ -1,4 +1,5 @@
-Candidate e107111
+Candidate b35d504
+Keychain services isolated for release, development and test layouts
 == new rule (PathLayout.resolve)
 PASS - open/Finder launch of a dev build, no environment
 PASS - dev bundle ID copied into /Applications

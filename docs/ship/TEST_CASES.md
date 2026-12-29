@@ -119,7 +119,7 @@ All live checks below remain unverified. The automated runs used no real downloa
 
 | Case | Action | Expected result |
 |---|---|---|
-| P0 | Start with no access. Enable one option, quit and relaunch. Repeat for each option. | No new permission prompt at launch. Each switch starts off. A disabled utility closes and stays closed. |
+| P0 | Start with clean release preferences. Repeat for each switch. Enable it, quit, relaunch and check the tool. Revoke access in the test account, relaunch and try the tool. Disable, quit and relaunch. | All five start off. No new launch prompt on a fresh install. Only enabled tools resume. Mixer taps wait for slider input. Denial gives guidance and an Open Privacy & Security link without repeated prompts. Off persists. |
 | P1 | Enable Bluetooth. Wait for the initial scan. Connect headphones. Disconnect and disable the switch. | The next scan shows a connection for four seconds and a battery level if available. Scans stop when off. |
 | P2 | Enable Downloads. Deny access. Then try with access and a test browser download. | Denial explains Files & Folders. The wing shows count and received bytes while the file grows. Completion or 15 seconds without growth clears the estimate. |
 | P3 | Enable App volume on macOS 14.2+. Play two apps on an output-only device. Open the sliders, adjust one, pause and resume it. Check denial, output changes and 100%. | Only the selected audio changes. Pausing retains its setting. Output changes and 100% restore normal routing. Check the Audio Capture guidance if routing fails. |
@@ -127,6 +127,11 @@ All live checks below remain unverified. The automated runs used no real downloa
 | P5 | With Show volume in notch on, try Replace volume HUD without and with Accessibility. Press mute, volume, brightness and modified keys. | Denial leaves system controls active. Supported plain volume keys show one notch level. VoiceOver reports volume. Brightness and modified keys pass through. |
 | P6 | Try active web playback, then Music and Spotify, including paused and concurrent players. | If macOS supplies metadata, the system player works. Empty data or missing symbols preserve Music and Spotify. There is no inferred queue. |
 | P7 | In Tray, use Download Video with a direct HTTPS MP4 you control. Cancel, retry with two valid times, try a redirect and a file URL. | Cancellation leaves no new item. The trimmed MP4 plays. Redirects and file URLs fail. No request starts on paste alone. |
+| P8 | In a separate test account, check offline local counts. In Agents & AI Usage, connect a dedicated test Admin key for each provider in turn. Compare UTC usage and cost with the console. Test offline refresh and relaunch. Use VoiceOver and Reduce Motion. Disconnect before changing provider or removing preferences. | No provider traffic or Keychain read before Connect. The AI Usage widget shows local counts, scoped API tokens, organization cost and an available Anthropic model group rate. Key entry stays concealed. Check the item disappears from Keychain and refresh stops after disconnect. No consumer subscription allowance is implied. |
+
+Development and test copies cannot run P0–P5. Their isolated preferences do not isolate system permissions, real devices or protected folders.
+P8 can use an interactive development build with a separate Keychain service. Automated checks use only synthetic loopback reports and an in-memory vault.
+Do not record keys in screenshots, logs or bug reports. Revoke each test key at the provider after P8.
 
 On macOS 27.3.1 (26C91), the read-only probe in `scripts/media-probe.swift` loaded the Now Playing reader and transport symbols.
 It received a nil payload with zero keys. The queue symbol was absent. See `media-probe.txt`.
@@ -139,22 +144,29 @@ focus of disabled utilities, spoken volume, output changes, paused routes and tr
 A fresh review confirmed the fixes for AppleScript serialization, draft focus, repeatable video fixtures and specific cancellation errors.
 The isolated movie test uses a delayed valid response and requires an explicit cancellation error.
 
+The independent security review covered b8bb77a through b35d504. It checked isolation, launch gates, Keychain use, redirects, credential handling, VoiceOver labels and motion.
+The review found unclear token scope, stale date labels, incomplete request assertions and outdated privacy text.
+The follow-up confirmed the fixes. The automated report test uses a fixed UTC clock, two synthetic provider keys and a loopback server.
+It checks both redirect paths, HTTP 401, 403 and 429, offline behavior and failed deletion followed by a successful retry.
+It cannot establish live provider access, actual Keychain behavior or the absence of system prompts on a marked launch.
+
 ## Release decision
 
 Hold distribution until the owner checks the live cases and completes signing. The test bundle is an isolated development copy.
 See `release-build-final.txt` for the clean build time, local signature and dynamic-link check.
-See `verify-final.txt` for the 24 self-tests and 888 animation frames. See `snapshot-check.txt` for the 58 PNG checks.
+See `verify-final.txt` for the 26 self-tests and 888 animation frames. See `snapshot-check.txt` for the 60 PNG checks.
 There is no project lint configuration. See [the release guide](../RELEASING.md) for versioning and notarization.
 The tag workflow still publishes an ad-hoc archive. Resolve the publication method before pushing a tag.
 
-The owner excluded Terminal and approved removal of the measurement table. Provider quotas still require account access.
+The owner excluded Terminal and approved removal of the measurement table. Organization reports require an Admin key. Consumer plan limits remain outside the documented reports.
 Reliable playback queue data, public lock-screen integration and built-in brightness control remain unavailable here.
 Review the shared app name, old media and history. Payments remain out of scope.
 
 | Service | Affected | Evidence |
 |---|---|---|
-| Local Notchly branch | Yes | 28bed98 through e107111 |
+| Local Notchly branch | Yes | 28bed98 through b35d504 |
 | Installed app and release data | No | isolation-test-final.txt and verify-final.txt |
+| Provider accounts and real Keychain | No | Loopback server and memory vault in OrganizationTests.swift |
 | Real agent hooks | No | Temporary socket tests in Approvals.swift |
 | System permissions | No | Only fixture and state tests ran for the new controls |
 | MediaRemote | Yes | Read-only symbol and metadata probe in media-probe.txt |

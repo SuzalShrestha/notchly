@@ -1,6 +1,6 @@
-Candidate e107111
+Candidate b35d504
 swift package clean && ./make-app.sh
-Build complete! (64.55 secs)
+Build complete! (60.36 secs)
 build/Notchly.app: replacing existing signature
 built build/Notchly.app
 build/Notchly.app: valid on disk

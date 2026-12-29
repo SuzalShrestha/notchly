@@ -21,6 +21,6 @@ out = ["# Feature matrix", "",
 out += ["| " + " | ".join(esc(r[k]) for k in ["id", "area", "feature", "source", "before", "work", "status", "proof"]) + " |" for r in rows]
 out += ["", "## Release scope", "",
         "The owner selected [NotchNook](https://getnotchnook.com/) for feature comparison. Another [Notchly](https://github.com/Notchly/Notchly) advertises a macOS notch app. Its repository differs from SuzalShrestha/notchly. Ownership and trademark status remain unconfirmed. The historic README measurement table was removed in 35965a8 with owner approval. Check the name, product similarity, history and existing promotional media before distribution. See provenance.txt.",
-        "", "The rows describe function coverage. F20 counts local tokens only. Provider quotas need authenticated provider APIs. See TEST_CASES.md for the release checks and the independent review."]
+        "", "The rows describe function coverage. F20 supports optional organization reports. Consumer subscription allowances are unavailable in these APIs. See TEST_CASES.md for the release checks and the independent review."]
 (root / "docs/ship/FEATURE_MATRIX.md").write_text("\n".join(out) + "\n")
 print(dict(counts), "total", len(rows))

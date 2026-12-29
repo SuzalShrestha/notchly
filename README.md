@@ -99,7 +99,10 @@ and Factory Droid installs are not yet tested with real sessions.
 ## Optional tools
 
 In a release build, open **Settings → Live Activities → Optional access**. All five switches start off
-and reset when you quit. macOS keeps any permission grants you make. Development and test copies disable these switches.
+on a fresh install or upgrade. The app remembers each choice and resumes enabled services at launch.
+If you revoke a permission, check **Open Privacy & Security** in this pane. After you allow access, switch the tool off and on.
+Development and test copies disable these switches to protect the real folders, audio devices and system controls.
+Mixer levels reset on quit. Capture starts only when you lower a slider.
 
 - **AirPods and Bluetooth** checks connections about every 30 seconds. A new connection shows the lowest reported battery level when available.
 - **Downloads** shows the number of active files and total bytes received. It detects temporary names and file growth. A stalled file drops out after 15 seconds. This estimate can include other growing files.
@@ -112,13 +115,30 @@ Enter a direct HTTP or HTTPS link ending in MP4, MOV or M4V. Prefer HTTPS. Syste
 Optionally enter start and end times in seconds. Trimming exports an MP4. Redirects and web pages are unsupported.
 Download only files you have permission to save. Removing a Tray reference leaves the file in the app data folder under Videos.
 
+## AI Usage
+
+The widget counts tokens from local Claude Code and Codex logs offline. It never sends those logs to a provider.
+To add one organization, open **Settings → Agents & AI Usage → AI Usage · Organization API**.
+Choose a provider, enter an Admin API key you are authorized to use and select **Connect**.
+An Admin key can have broad privileges. Only connect one on a trusted Mac.
+Notchly makes read-only requests. Select **Refresh** for a new report.
+After the widget first appears, it checks every ten minutes while the app runs.
+
+- [OpenAI organization reports](https://developers.openai.com/api/reference/resources/admin/subresources/organization/subresources/usage) show completion input and output tokens and organization-wide costs.
+- [Anthropic reports](https://platform.claude.com/docs/en/manage-claude/usage-cost-api) show message tokens including cache use and organization-wide costs. If available, the first named model group with a [request rate](https://platform.claude.com/docs/en/manage-claude/rate-limits-api) shows its configured requests per minute.
+- Reports cover the UTC day and can lag. Costs include other API products. Local counts use your Mac’s day. The rate is a configured ceiling. These APIs do not expose remaining Claude Pro/Max or ChatGPT Plus five-hour or weekly subscription allowances.
+
 ## Privacy
 
-Notchly has no accounts, analytics or telemetry, and no third-party code. Your data stays in
-`~/Library/Application Support/Notchly` and the app's preferences. It connects to the network only for:
+Notchly requires no account and has no analytics or telemetry. Local data stays in
+`~/Library/Application Support/Notchly` and the app's preferences. Optional Admin keys stay in this Mac’s Keychain.
+The app uses these services:
 
 | What | Service | Sends |
 |---|---|---|
+| Optional OpenAI organization reports | `https://api.openai.com` | Admin key in the Authorization header, UTC day and bucket size for completion usage and costs. |
+| Optional Anthropic organization reports | `https://api.anthropic.com` | Admin key in x-api-key, API version, UTC day and bucket size for message usage and costs, plus a rate limits request. |
+| Organization credentials | macOS Keychain | After successful validation, a device-only item stores the entered key under `com.sujal.notchly.organization-usage` in release builds. Development builds use a separate service. Tests use a mock. |
 | Weather widget | [Open-Meteo](https://open-meteo.com) | Approximate coordinates, or the place name you typed |
 | Synced lyrics (can be turned off) | [LRCLIB](https://lrclib.net) | Track title, artist, album and length |
 | Spotify album art | Spotify's image CDN | The artwork URL Spotify reports |
@@ -130,7 +150,10 @@ The installed app dynamically loads Apple’s private MediaRemote framework to r
 and control supported players. macOS may restrict it. Music and Spotify keep their AppleScript bridge when
 system data is missing. Browser and other system metadata never goes to the lyrics service. No playback queue is inferred.
 
-AI usage is read from local Claude Code and Codex logs. Agent events arrive over a Unix socket that only your user can open.
+Provider requests require an explicit connection. They reject redirects and use no browser cookies, other apps’ keys or agent authentication files.
+**Disconnect and remove key** stops sync and deletes the Keychain item. If deletion fails, retry until the key entry field returns. Disconnect does not revoke the key at the provider.
+
+Local AI usage is read from Claude Code and Codex logs. Agent events arrive over a Unix socket that only your user can open.
 
 ### Permissions macOS may ask for
 
@@ -148,7 +171,7 @@ AI usage is read from local Claude Code and Codex logs. Agent events arrive over
 
 ## Uninstall
 
-1. Settings › Agents & AI Usage › **Remove** on each connected agent's row.
+1. In Settings › Agents & AI Usage, select **Disconnect and remove key** if connected. Wait for the empty key field before you delete preferences. Select **Remove** on each connected agent's row.
 2. Quit Notchly from the menu bar and delete `Notchly.app`.
 3. Optionally delete your data:
 
@@ -224,7 +247,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code layout and guidelines, and [
 | Timers / Pomodoro + live activities | yes | no focus music, no rain ambience |
 | Prompter: auto-scroll, speed, countdown, scripts | yes | no voice-follow mode |
 | Agents: hook bridge for Claude Code, Grok, Antigravity, Codex, Gemini CLI, Droid (unix socket), sessions, plan checklist, plain-language steps, alert activity, roaming mascots per agent | yes | hooks install only on a button press (tour, empty Agents tab, Settings); optional one-time permission decisions for Claude Code and Codex; Codex, Gemini CLI and Droid hooks not tested with real sessions; mascots are click-through |
-| AI usage (local token scan of Claude Code + Codex logs) | yes | no provider quota APIs, no USD cost |
+| AI usage (local token scan of Claude Code + Codex logs) | yes | optional OpenAI and Anthropic organization reports, USD costs and an Anthropic model group rate |
 | Battery live activity | yes | |
 | Glass look (open notch) | yes | macOS 26 and later |
 | Drag Shelf | yes | Shake while dragging files. Drop them on the shelf, then drag them out or choose To Tray. |

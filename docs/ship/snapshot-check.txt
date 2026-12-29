@@ -1,4 +1,4 @@
-Candidate e107111. 58 PNG files passed signature, dimensions, chunk CRC and decompression checks.
+Candidate b35d504. 60 PNG files passed signature, dimensions, chunk CRC and decompression checks.
 app-mixer.png 1424 x 368
 approval-card.png 920 x 460
 closed-activity.png 1800 x 140
@@ -28,6 +28,8 @@ open-nook-glass.png 1800 x 500
 open-nook.png 1800 x 500
 open-prompter.png 1800 x 564
 open-tray.png 1800 x 484
+organization-connect.png 1100 x 476
+organization-usage.png 352 x 368
 pet-acts.png 2252 x 592
 pet-moods.png 2252 x 1680
 settings-about.png 1640 x 1304

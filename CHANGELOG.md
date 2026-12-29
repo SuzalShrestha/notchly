@@ -6,7 +6,8 @@ All notable changes to Notchly. Versions follow [semantic versioning](https://se
 
 ### Added
 
-- Optional Bluetooth and Downloads activities, app volume, Messages replies and volume key handling. All five switches reset at quit.
+- Optional Bluetooth and Downloads activities, app volume, Messages replies and volume key handling. All five start off and remember the user’s choice.
+- AI Usage can show organization reports from OpenAI and Anthropic. Connection is optional. Admin keys use the Mac’s Keychain.
 - System playback metadata when MediaRemote permits it. Music and Spotify retain their native bridge.
 - Direct video links in Tray with optional trimming, cancellation and local storage.
 
