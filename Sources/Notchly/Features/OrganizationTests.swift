@@ -31,7 +31,7 @@ extension OrganizationUsage {
         precondition(bound == 0 && listen(fd, 4) == 0)
         _ = withUnsafeMutablePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(fd,$0,&len) } }
         let port = UInt16(bigEndian: addr.sin_port)
-        let api = OrganizationAPI(loopback: port)
+        let api = OrganizationAPI(loopback: port, at: Date(timeIntervalSince1970: 1735732800))
         let vault = MemoryVault()
         let name = UUID().uuidString
         defer { AppPaths.defaults.removeObject(forKey: name) }
@@ -75,6 +75,10 @@ extension OrganizationUsage {
                 }
                 precondition(request.hasPrefix("get /v1/" + path) && !request.contains("/leak"))
                 let anthropic = path.hasPrefix("organizations/")
+                let query = anthropic ? "starting_at=2025-01-01t00:00:00z" : "start_time=1735689600"
+                let suffix = path.hasSuffix("rate_limits") ? "" : "?" + query + "&bucket_width=1d"
+                precondition(request.removingPercentEncoding?.hasPrefix("get /v1/" + path + suffix + " http/") == true)
+                precondition(request.contains("anthropic-version: 2026-10-21") == anthropic)
                 precondition(request.contains("authorization: bearer sk-admin-fixture") == !anthropic)
                 precondition(request.contains("x-api-key: sk-ant-admin-fixture") == anthropic)
                 let location = (300..<400).contains(status) ? "Location: http://127.0.0.1:\(port)/leak\r\n" : ""
@@ -90,6 +94,7 @@ extension OrganizationUsage {
         let failed = await vault.calls
         precondition(usage.issue == .redirect && failed == 0)
         await usage.connect(.openAI, key: "sk-admin-fixture")
+        precondition(usage.report?.utcDay == "2025-01-01")
         precondition(usage.report?.summary == "1.2K tokens · $2.50")
         precondition(!String(decoding: AppPaths.defaults.data(forKey: name)!, as: UTF8.self).contains("fixture"))
         let restored = reload()

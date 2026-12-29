@@ -349,7 +349,7 @@ private struct AboutPane: View {
 
 enum NotchUtility { case messages, mixer }
 
-/// Deliberately session-only. There is no startup restoration of a sensitive permission.
+/// Only marked builds can start services. A switch records intent even when access is denied.
 private struct OptionalAccessCard: View {
     var body: some View {
         SettingsCard(title: "Optional access") {

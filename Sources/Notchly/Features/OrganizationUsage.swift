@@ -108,10 +108,13 @@ struct OrganizationCard: View {
         let usage = OrganizationUsage.shared
         SettingsCard(title: "AI Usage · Organization API") {
             VStack(alignment: .leading, spacing: Space.s) {
-                Text("Local counts work offline. Connect an Admin key to see today’s organization tokens and costs (UTC). These APIs omit Claude Pro/Max and ChatGPT Plus rolling limits.")
+                Text("Local counts work offline. An Admin key shows daily OpenAI completion or Anthropic message tokens and organization-wide USD costs (UTC). These APIs omit Claude Pro/Max and ChatGPT Plus rolling limits.")
                     .font(.callout).fixedSize(horizontal: false, vertical: true)
                 if let provider = usage.provider {
-                    Text(provider.rawValue + " · " + (usage.report?.summary ?? "No current report")).font(.headline)
+                    Text(provider.rawValue + " · " + (usage.report.map { $0.utcDay + " UTC" } ?? "No current report")).font(.headline)
+                    if let report = usage.report {
+                        Text("\(provider.tokenScope) tokens · \(report.tokens)    Organization cost · \(report.cost)").font(.callout)
+                    }
                     if let rate = usage.report?.rate { Text(rate).font(.callout) }
                     HStack {
                         Button("Refresh") { Task { await usage.refresh() } }.disabled(usage.removing)
@@ -138,7 +141,8 @@ struct OrganizationCard: View {
             }.padding(.vertical, Space.s).disabled(usage.busy).onDisappear { key = "" }
         }
         .task {
-            if !AppPaths.isTestRun, usage.report == nil, usage.issue == nil { await usage.refresh() }
+            guard !AppPaths.isTestRun, usage.provider != nil else { return }
+            if usage.report?.expired != false, usage.issue == nil { await usage.refresh() }
         }
     }
 }
@@ -149,8 +153,11 @@ struct OrganizationSummary: View {
     let local: AIProviderStatus?
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            Text(provider.rawValue + " · UTC today").font(Theme.caption).foregroundStyle(Theme.secondaryText)
-            Text(report?.summary ?? "Check Settings").font(Theme.title(13)).foregroundStyle(Theme.green)
+            Text(provider.rawValue + (report.map { " · " + $0.utcDay.suffix(5) + " UTC" } ?? "")).font(Theme.caption).foregroundStyle(Theme.secondaryText)
+            if let report {
+                Text("\(AIUsageStore.compact(report.tokens)) \(provider.tokenScope.lowercased()) tokens").font(Theme.title(13)).foregroundStyle(Theme.green)
+                Text("Org cost · \(report.cost)").font(Theme.caption)
+            } else { Text("Check Settings").font(Theme.caption) }
             if let rate = report?.rate { Text(rate).font(Theme.caption).foregroundStyle(Theme.secondaryText) }
             Divider()
             Text(local.map { "\($0.provider.title) · \(AIUsageStore.compact($0.tokenCost.todayTokens)) today" } ?? "No local usage")

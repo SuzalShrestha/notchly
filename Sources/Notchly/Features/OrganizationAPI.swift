@@ -2,6 +2,7 @@ import Foundation
 
 enum Organization: String, Codable, CaseIterable {
     case openAI = "OpenAI", anthropic = "Anthropic"
+    var tokenScope: String { self == .openAI ? "Completion" : "Message" }
     var host: String { self == .openAI ? "api.openai.com" : "api.anthropic.com" }
 }
 
@@ -9,6 +10,9 @@ struct OrganizationReport: Equatable {
     let tokens: Int
     let dollars: Double
     var rate: String?
+    var asOf = Date()
+    var utcDay: String { String(ISO8601DateFormatter().string(from: asOf).prefix(10)) }
+    var expired: Bool { Date().timeIntervalSince(asOf) >= 600 || utcDay != String(ISO8601DateFormatter().string(from: Date()).prefix(10)) }
     var cost: String { String(format: "$%.2f", dollars) }
     var summary: String { "\(AIUsageStore.compact(tokens)) tokens · \(cost)" }
 }
@@ -24,13 +28,15 @@ enum ReportError: String, Error {
 
 struct OrganizationAPI {
     private let testPort: UInt16?
-    init() { testPort = nil }
-    init(loopback port: UInt16) {
+    private let testDate: Date?
+    init() { testPort = nil; testDate = nil }
+    init(loopback port: UInt16, at date: Date) {
         precondition(AppPaths.isTestRun)
         testPort = port
+        testDate = date
     }
 
-    func report(_ provider: Organization, key: String, now: Date = Date()) async throws -> OrganizationReport {
+    func report(_ provider: Organization, key: String) async throws -> OrganizationReport {
         guard (testPort != nil) == AppPaths.isTestRun,
               key.hasPrefix(provider == .openAI ? "sk-admin-" : "sk-ant-admin"), key.utf8.count <= 1024,
               key.utf8.allSatisfy({ (33...126).contains($0) }) else { throw ReportError.credentials }
@@ -42,6 +48,7 @@ struct OrganizationAPI {
         configuration.connectionProxyDictionary = testPort == nil ? nil : [:]
         let session = URLSession(configuration: configuration, delegate: DirectOnly(), delegateQueue: nil)
         defer { session.invalidateAndCancel() }
+        let now = testDate ?? Date()
         let day = Int(now.timeIntervalSince1970) / 86400 * 86400
         let openAI = provider == .openAI
         let start = openAI ? String(day) : ISO8601DateFormatter().string(from: Date(timeIntervalSince1970: Double(day)))
@@ -76,6 +83,7 @@ struct OrganizationAPI {
             let usage = try await fetch(openAI ? "organization/usage/completions" : "organizations/usage_report/messages")
             let costs = try await fetch(openAI ? "organization/costs" : "organizations/cost_report")
             var report = try Self.parse(provider, usage: usage, costs: costs)
+            report.asOf = now
             if !openAI, let data = try? await fetch("organizations/rate_limits") {
                 report.rate = Self.firstRate(data)
             }

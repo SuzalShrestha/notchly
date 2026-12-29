@@ -93,10 +93,10 @@ enum Snapshot {
             try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("\(name).png"))
             print("wrote", name)
         }
-        hosted("organization-usage", size: CGSize(width: 236, height: 180), view: AnyView(WidgetCard {
+        hosted("organization-usage", size: CGSize(width: 176, height: 184), view: AnyView(WidgetCard {
             VStack(alignment: .leading, spacing: Space.s) {
                 WidgetHeader(symbol: "sparkles", title: "AI Usage")
-                OrganizationSummary(provider: .anthropic, report: OrganizationReport(tokens: 23100, dollars: 3.72, rate: "Demo · 50 requests/min"),
+                OrganizationSummary(provider: .anthropic, report: OrganizationReport(tokens: 23100, dollars: 3.72, rate: "Demo · 50 requests/min", asOf: Date(timeIntervalSince1970: 1735732800)),
                                     local: AIProviderStatus(provider: .codex, detected: true, tokenCost: .init(todayTokens: 2300, last30DaysTokens: 64000)))
             }.foregroundStyle(.white)
         }.background(Color.black)))
