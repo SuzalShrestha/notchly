@@ -1,12 +1,17 @@
-52 PNG files passed signature, dimensions, chunk CRC and decompression checks.
+Candidate e107111. 58 PNG files passed signature, dimensions, chunk CRC and decompression checks.
+app-mixer.png 1424 x 368
 approval-card.png 920 x 460
 closed-activity.png 1800 x 140
 closed-agent-alert.png 1800 x 140
+closed-bluetooth.png 1800 x 140
+closed-downloads.png 1800 x 140
 closed-notchless.png 1800 x 140
+closed-volume.png 1800 x 140
 closed.png 1800 x 140
 drag-shelf-empty.png 520 x 348
 drag-shelf-files.png 520 x 348
 edit-widgets.png 1800 x 500
+messages.png 1424 x 368
 onboarding-1.png 1440 x 1200
 onboarding-2.png 1440 x 1200
 onboarding-3.png 1440 x 1200
@@ -36,6 +41,7 @@ settings-nook.png 1640 x 1304
 settings-prompter.png 1640 x 1304
 settings-shortcuts.png 1640 x 1304
 settings-tray.png 1640 x 1304
+video-download.png 1424 x 352
 widget-activity.png 280 x 352
 widget-aiUsage.png 360 x 352
 widget-calendar.png 360 x 352

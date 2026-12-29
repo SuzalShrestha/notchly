@@ -1,4 +1,4 @@
-Candidate 9a0bda7. scripts/isolation-test.sh
+Candidate e107111
 == new rule (PathLayout.resolve)
 PASS - open/Finder launch of a dev build, no environment
 PASS - dev bundle ID copied into /Applications
@@ -44,4 +44,3 @@ PASS - no second offer for this version
 PASS - a new version may offer again
 PASS - after the move the prompt does not come back
 move tests: 0 failures
-exit=0

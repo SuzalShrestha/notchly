@@ -225,3 +225,8 @@ The owner confirmed NotchNook as the reference. https://github.com/Notchly/Notch
 This checkout tracks github.com/SuzalShrestha/notchly. A shared name and similar functions can confuse users.
 No trademark clearance was performed. Before release, check the name, similarity to NotchNook, the historic README
 measurement table, old commits and promotional media. No name change or history rewrite was made.
+
+2026-12-29. The owner approved removal of the historic design measurement table.
+Commit 35965a8 removes it and its link from README. Earlier references in this report describe the historical state.
+The prior Git history is unchanged. No third-party media downloader, player adapter or reference product artifact was used.
+The owner excluded Terminal. The owner approved dynamic MediaRemote loading with a player fallback.

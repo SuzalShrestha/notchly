@@ -41,8 +41,8 @@ display sleeps. Re-check case 4 when the displays are awake.
 
 ## Candidate checks
 
-The candidate is `9a0bda7` on `SuzalShrestha/notchly-complete`. See `release-build-final.txt`, `isolation-test-final.txt`, `verify-final.txt` and `coverage-negative.txt`.
-A temporary build with the call to MediaFeature.selfTest removed failed coverage. The restored build must run all 17 definitions.
+The candidate is `e107111` on `SuzalShrestha/notchly-complete`. See `release-build-final.txt`, `isolation-test-final.txt`, `verify-final.txt` and `coverage-negative.txt`.
+A temporary build with the call to MediaFeature.selfTest removed failed coverage. The previous candidate had 17 definitions. This candidate has 24.
 The hook tests use a temporary socket and simulated requests. A system sandbox extension diagnostic also appears in the test output. Its source is unconfirmed. The files in the real agent home stay unchanged.
 Real Claude Code and Codex sessions, the release move alert, login registration, real Automation denial and live drag operations still need checks outside this automated run.
 The independent reviewer checked the changes since 2f90a43. The reviewer confirmed all five fixes in badf0b3 by source inspection.
@@ -60,7 +60,7 @@ Use only test files. Do not change privacy permissions.
 ```zsh
 root=$(git rev-parse --show-toplevel) &&
 check=$(mktemp -d /tmp/notchly-check.XXXXXX) &&
-git worktree add --detach "$check/src" 9a0bda7 &&
+git worktree add --detach "$check/src" e107111 &&
 cd "$check/src" &&
 scripts/isolation-test.sh &&
 env -u NOTCHLY_RELEASE NOTCHLY_BUNDLE_ID=com.sujal.notchly.dev ./make-app.sh &&
@@ -110,23 +110,52 @@ Return to the repository with `cd "$root"`. Remove the temporary checkout with `
 Check the printed folder before removing only that temporary folder in Finder. Restart your installed copy.
 Record failed steps and any skipped tests. Repeat the drag checks on macOS 14 and 15 before claiming copy safety there.
 
+## Optional access and playback checks
+
+These are separate from the pointer checklist. P0–P6 require an owner-controlled test Mac or test account with a release build.
+Do not use the installed personal copy. Use a test conversation with a consenting recipient. Do not grant access for an unrelated step.
+The switches are under Settings → Live Activities → Optional access. Test denied access first where applicable.
+All live checks below remain unverified. The automated runs used no real downloads, chats, audio taps or Accessibility events.
+
+| Case | Action | Expected result |
+|---|---|---|
+| P0 | Start with no access. Enable one option, quit and relaunch. Repeat for each option. | No new permission prompt at launch. Each switch starts off. A disabled utility closes and stays closed. |
+| P1 | Enable Bluetooth. Wait for the initial scan. Connect headphones. Disconnect and disable the switch. | The next scan shows a connection for four seconds and a battery level if available. Scans stop when off. |
+| P2 | Enable Downloads. Deny access. Then try with access and a test browser download. | Denial explains Files & Folders. The wing shows count and received bytes while the file grows. Completion or 15 seconds without growth clears the estimate. |
+| P3 | Enable App volume on macOS 14.2+. Play two apps on an output-only device. Open the sliders, adjust one, pause and resume it. Check denial, output changes and 100%. | Only the selected audio changes. Pausing retains its setting. Output changes and 100% restore normal routing. Check the Audio Capture guidance if routing fails. |
+| P4 | Enable Messages. Check denial, then read a test chat with Full Disk Access. Type a quoted reply. Move the pointer away with Keep open while typing enabled. Send once to the test chat. | The draft stays visible. Without Automation, a message explains how to check delivery. With access, only the selected chat receives the exact text once. |
+| P5 | With Show volume in notch on, try Replace volume HUD without and with Accessibility. Press mute, volume, brightness and modified keys. | Denial leaves system controls active. Supported plain volume keys show one notch level. VoiceOver reports volume. Brightness and modified keys pass through. |
+| P6 | Try active web playback, then Music and Spotify, including paused and concurrent players. | If macOS supplies metadata, the system player works. Empty data or missing symbols preserve Music and Spotify. There is no inferred queue. |
+| P7 | In Tray, use Download Video with a direct HTTPS MP4 you control. Cancel, retry with two valid times, try a redirect and a file URL. | Cancellation leaves no new item. The trimmed MP4 plays. Redirects and file URLs fail. No request starts on paste alone. |
+
+On macOS 27.3.1 (26C91), the read-only probe in `scripts/media-probe.swift` loaded the Now Playing reader and transport symbols.
+It received a nil payload with zero keys. The queue symbol was absent. See `media-probe.txt`.
+The probe did not establish an active player or an entitlement error. This result cannot distinguish inactivity from OS restrictions.
+[A third-party report](https://github.com/aviwadhwa2003/LyricFever/issues/94) describes nil playback metadata on macOS 15.4.
+It does not establish the cause on this machine. The local AppleScript dictionaries have no queue property. No private entitlement was added.
+
+Independent source review covered ae55f43 through e107111. The first review confirmed fixes for saved visibility flags,
+focus of disabled utilities, spoken volume, output changes, paused routes and transient process-list failures.
+A fresh review confirmed the fixes for AppleScript serialization, draft focus, repeatable video fixtures and specific cancellation errors.
+The isolated movie test uses a delayed valid response and requires an explicit cancellation error.
+
 ## Release decision
 
 Hold distribution until the owner checks the live cases and completes signing. The test bundle is an isolated development copy.
-The clean Release build finished in 78.47 seconds. The signature check passed for the local ad-hoc signature.
-The verifier ran 17 self-tests and produced 888 animation frames. See snapshot-check.txt for the 52 PNG checks.
+See `release-build-final.txt` for the clean build time, local signature and dynamic-link check.
+See `verify-final.txt` for the 24 self-tests and 888 animation frames. See `snapshot-check.txt` for the 58 PNG checks.
 There is no project lint configuration. See [the release guide](../RELEASING.md) for versioning and notarization.
 The tag workflow still publishes an ad-hoc archive. Resolve the publication method before pushing a tag.
 
-The matrix has 10 items for owner decisions. These cover player access, the queue, per-app audio,
-provider quotas, Bluetooth, Downloads, an embedded terminal, Messages, video downloads and the system HUD.
-Lock-screen widgets have no confirmed public implementation. No new privacy access or private media framework was added.
-Review the shared app name, the earlier measurement table in README, old media and history. Payments remain out of scope.
+The owner excluded Terminal and approved removal of the measurement table. Provider quotas still require account access.
+Reliable playback queue data, public lock-screen integration and built-in brightness control remain unavailable here.
+Review the shared app name, old media and history. Payments remain out of scope.
 
 | Service | Affected | Evidence |
 |---|---|---|
-| Local Notchly branch | Yes | d564764, badf0b3 and 9a0bda7 |
+| Local Notchly branch | Yes | 28bed98 through e107111 |
 | Installed app and release data | No | isolation-test-final.txt and verify-final.txt |
 | Real agent hooks | No | Temporary socket tests in Approvals.swift |
-| System permissions | No | Info.plist unchanged from 429cdbd |
+| System permissions | No | Only fixture and state tests ran for the new controls |
+| MediaRemote | Yes | Read-only symbol and metadata probe in media-probe.txt |
 | Publishing and notarization | No | sign-check.txt and local commits only |

@@ -1,8 +1,9 @@
-Candidate 9a0bda7
+Candidate e107111
 swift package clean && ./make-app.sh
-Build complete! (78.47 secs)
+Build complete! (64.55 secs)
 build/Notchly.app: replacing existing signature
 built build/Notchly.app
 build/Notchly.app: valid on disk
 build/Notchly.app: satisfies its Designated Requirement
+otool -L: no MediaRemote linkage
 exit=0

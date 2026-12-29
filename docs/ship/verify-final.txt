@@ -1,4 +1,4 @@
-Candidate 9a0bda7. ./verify.sh
+Candidate e107111
 == new rule (PathLayout.resolve)
 PASS - open/Finder launch of a dev build, no environment
 PASS - dev bundle ID copied into /Applications
@@ -45,23 +45,32 @@ PASS - a new version may offer again
 PASS - after the move the prompt does not come back
 move tests: 0 failures
 
-Build complete! (0.42 secs)
+Build complete! (0.29 secs)
 build/Notchly.app: replacing existing signature
 built build/Notchly.app
-Build complete! (46.86 secs)
+mix buffers: stereo gain and silence passed
+Build complete! (37.81 secs)
 sandbox_extension_consume failed: 1 (Operation not permitted)
 selftest ran: Notchly/Converter.swift
 converter remote-content test: ODT with an external image link converted to TXT and PDF
-converter remote-content test: 0 requests to 127.0.0.1:57662
+converter remote-content test: 0 requests to 127.0.0.1:65410
 converter video test: mp4 (video: 1, audio: 1, seconds: 1.0), m4a (video: 0, audio: 1, seconds: 1.0), silent mp4 (video: 1, audio: 0, seconds: 1.0); silent-to-m4a, cancelled before and during export, and damaged failed cleanly
+selftest ran: Notchly/VideoDownload.swift
+video loopback: original in temporary Tray, trimmed to 0.5s, in-flight cancellation left no file
 selftest ran: Notchly/Approvals.swift
 approval test: allow and deny answered; hand back, agent moved on, timeout, no app, wrong word, invalid input, oversized input and setting off gave no output
 selftest ran: Notchly/Nook.swift
-paths: data /var/folders/y7/1nrm3svj709gg2mxv7972xwh0000gn/T/notchly-test-32302/Data | prefs /var/folders/y7/1nrm3svj709gg2mxv7972xwh0000gn/T/notchly-test-32302/Preferences/notchly | socket /var/folders/y7/1nrm3svj709gg2mxv7972xwh0000gn/T/notchly-test-32302/Data/agents.sock | hooks /var/folders/y7/1nrm3svj709gg2mxv7972xwh0000gn/T/notchly-test-32302 | update false | login false
+paths: data /var/folders/y7/1nrm3svj709gg2mxv7972xwh0000gn/T/notchly-test-56116/Data | prefs /var/folders/y7/1nrm3svj709gg2mxv7972xwh0000gn/T/notchly-test-56116/Preferences/notchly | socket /var/folders/y7/1nrm3svj709gg2mxv7972xwh0000gn/T/notchly-test-56116/Data/agents.sock | hooks /var/folders/y7/1nrm3svj709gg2mxv7972xwh0000gn/T/notchly-test-56116 | update false | login false
 selftest ran: Notchly/NotchWindow.swift
 selftest ran: Notchly/DragShelf.swift
 selftest ran: Notchly/LoginItem.swift
 selftest checks: notch geometry, drag shelf shake, nook move, login item gate, text contrast
+selftest ran: Notchly/Bluetooth.swift
+selftest ran: Notchly/Downloads.swift
+selftest ran: Notchly/Messages.swift
+selftest ran: Notchly/VolumeKeys.swift
+selftest ran: Notchly/Mixer.swift
+selftest ran: Notchly/RemotePlayer.swift
 selftest ran: Notchly/Media.swift
 selftest ran: Notchly/Tray.swift
 selftest ran: Notchly/Clipboard.swift
@@ -74,7 +83,7 @@ selftest ran: Notchly/AIUsage.swift
 selftest ran: Notchly/Pulse.swift
 selftest ran: Notchly/Updates.swift
 selftest: ok
-selftest coverage: all 17 selfTest() definitions ran
+selftest coverage: all 24 selfTest() definitions ran
 snapshot: done
 reel: 888 frames
 wrote pet-reel.mp4
