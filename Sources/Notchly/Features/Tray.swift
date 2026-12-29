@@ -181,14 +181,19 @@ struct TrayView: View {
                 EmptyState(symbol: "tray", title: "Tray is off", subtitle: "Turn it on in Settings → Tray.")
             } else if (notch.isDraggingFiles && !store.draggingOut) || targeted {
                 TrayDropTarget(highlighted: targeted)
+            } else if VideoTransfer.shared.open {
+                VideoForm()
             } else if store.files.isEmpty {
-                EmptyState(symbol: "tray.and.arrow.down", title: "Drop files here", subtitle: "Files stay here until you remove them.")
+                EmptyState(symbol: "tray.and.arrow.down", title: "Drop files here", subtitle: "Files stay here until you remove them.") {
+                    Button("Download Video…") { VideoTransfer.shared.open = true }.buttonStyle(GhostButtonStyle(compact: true))
+                }
             } else {
                 HStack(spacing: 10) {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) { ForEach(store.files) { TrayTile(file: $0) } }
                     }
                     VStack(spacing: 8) {
+                        RoundButton(symbol: "arrow.down.circle", label: "Download video") { VideoTransfer.shared.open = true }
                         RoundButton(symbol: "dot.radiowaves.left.and.right", label: "AirDrop all") { TrayStore.airDrop(store.files.map(\.url)) }
                             .help("AirDrop all")
                         RoundButton(symbol: "trash", label: "Clear tray", confirm: true) { withAnimation(Motion.snappy) { store.clear() } }

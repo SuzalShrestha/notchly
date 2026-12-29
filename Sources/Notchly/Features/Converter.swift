@@ -252,7 +252,7 @@ enum FileConverter {
 
     /// A 1 s, 64 x 64 H.264 movie, with a silent AAC track when `audio`.
     static func makeMovie(_ url: URL, audio: Bool) async throws {
-        let w = try AVAssetWriter(outputURL: url, fileType: .mov)
+        let w = try AVAssetWriter(outputURL: url, fileType: url.pathExtension == "mp4" ? .mp4 : .mov)
         let video = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 64, AVVideoHeightKey: 64])
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: video, sourcePixelBufferAttributes: [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: 64, kCVPixelBufferHeightKey as String: 64])

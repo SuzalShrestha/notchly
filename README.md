@@ -21,10 +21,8 @@ https://github.com/user-attachments/assets/53fe51a1-182b-4129-afd0-3e4c19074752
 ![The open notch, Nook tab](docs/img/open-nook.png)
 
 Notchly is an independent, MIT-licensed project inspired by [NotchNook](https://getnotchnook.com/). It is not affiliated
-with NotchNook or lo.cafe. It ships none of NotchNook's images, fonts or text. Earlier versions used some design values
-(notch geometry, springs, colors) measured from NotchNook's app and website; the [table below](#design-values-measured-from-notchnook)
-lists them. The current notch shape, motion, colors and spacing are Notchly's own; the saved settings names still follow
-the old names so that existing settings are kept.
+with NotchNook or lo.cafe. It ships none of NotchNook's images, fonts or text. The notch shape, motion, colors and spacing are original.
+Existing preference keys remain compatible with older releases.
 
 ## What it does
 
@@ -98,6 +96,22 @@ Settings › Agents & AI Usage has one row for each agent. **Connect** adds the 
 Grok and Antigravity payloads in the self-tests come from real `grok` 1.0.70 and `agy` 1.2.12 runs. The Codex, Gemini CLI
 and Factory Droid installs are not yet tested with real sessions.
 
+## Optional tools
+
+In a release build, open **Settings → Live Activities → Optional access**. All five switches start off
+and reset when you quit. macOS keeps any permission grants you make. Development and test copies disable these switches.
+
+- **AirPods and Bluetooth** checks connections about every 30 seconds. A new connection shows the lowest reported battery level when available.
+- **Downloads** shows the number of active files and total bytes received. It detects temporary names and file growth. A stalled file drops out after 15 seconds. This estimate can include other growing files.
+- **App volume** adds a sliders button to the notch. Play audio, then adjust the app. The mixer requires macOS 14.2 or later and an output-only device. It lists active audio processes, so an app with multiple audio helpers can have multiple sliders. Set a slider to 100% to stop its tap. Switching outputs resets the mix.
+- **Messages** adds a speech bubble. Open it to read the latest 100 message rows, newest first. Select a chat, check its name, enter your reply and select Send. Refresh to see new messages. Attachments and rich-only messages have placeholders. Check Messages before retrying an unconfirmed send.
+- **Replace volume HUD** handles unmodified volume and mute keys while a closed notch can show feedback. Leave Show volume in notch enabled. Without Accessibility, macOS handles the keys. Brightness stays with macOS.
+
+To save a video, select **Download Video** in Tray or use the download icon beside your files.
+Enter a direct HTTP or HTTPS link ending in MP4, MOV or M4V. Prefer HTTPS. System transport policy can block plain HTTP.
+Optionally enter start and end times in seconds. Trimming exports an MP4. Redirects and web pages are unsupported.
+Download only files you have permission to save. Removing a Tray reference leaves the file in the app data folder under Videos.
+
 ## Privacy
 
 Notchly has no accounts, analytics or telemetry, and no third-party code. Your data stays in
@@ -108,7 +122,13 @@ Notchly has no accounts, analytics or telemetry, and no third-party code. Your d
 | Weather widget | [Open-Meteo](https://open-meteo.com) | Approximate coordinates, or the place name you typed |
 | Synced lyrics (can be turned off) | [LRCLIB](https://lrclib.net) | Track title, artist, album and length |
 | Spotify album art | Spotify's image CDN | The artwork URL Spotify reports |
+| Tray video download | Host of the direct media link | After you select Download, a GET request includes the path and query. No website extractor or sign-in. |
+| Messages replies | Apple Messages | The selected conversation and reply after you select Send. Your normal messaging plan applies. |
 | Updates (at launch and every 6 hours, can be turned off; or when you click) | GitHub API and release downloads | Nothing beyond the request |
+
+The installed app dynamically loads Apple’s private MediaRemote framework to read system Now Playing information
+and control supported players. macOS may restrict it. Music and Spotify keep their AppleScript bridge when
+system data is missing. Browser and other system metadata never goes to the lyrics service. No playback queue is inferred.
 
 AI usage is read from local Claude Code and Codex logs. Agent events arrive over a Unix socket that only your user can open.
 
@@ -116,7 +136,12 @@ AI usage is read from local Claude Code and Codex logs. Agent events arrive over
 
 | Permission | Used by |
 |---|---|
-| Automation (Spotify, Music) | Reading the current track and controlling playback |
+| Automation (Spotify, Music, Messages) · `NSAppleEventsUsageDescription` | Read playback, control players or send a reply to the selected chat. Messages Automation is used only on Send. |
+| Bluetooth · `NSBluetoothAlwaysUsageDescription` | The optional connection monitor reads the Bluetooth report from system_profiler. |
+| Files & Folders · `NSDownloadsFolderUsageDescription` | The optional Downloads monitor checks names and sizes in ~/Downloads, including Safari download packages. |
+| Audio Capture · `NSAudioCaptureUsageDescription` | A slider below 100% routes that process through a private Core Audio tap. Samples stay in memory and are never saved. |
+| Full Disk Access | The optional Messages panel opens ~/Library/Messages/chat.db read-only. The grant is broad. Enable it manually only if you want this feature. |
+| Accessibility | The optional volume listener handles system media key events. Enable it manually in Privacy & Security. |
 | Calendars | Showing events and adding the ones you create |
 | Location | Local weather; deny it and set a place in Settings instead |
 | Camera | The Mirror widget, only while it is on |
@@ -181,22 +206,6 @@ The website is plain HTML in [`docs/`](docs/), served by GitHub Pages.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the code layout and guidelines, and [CHANGELOG.md](CHANGELOG.md) for what changed.
 
-## Design values measured from NotchNook
-
-| Item | Value | Source |
-|---|---|---|
-| Notch path | bottom radius 11 → 40 pt over +100 pt height; ears ≤5 → 24 pt over +300 pt width; cubic corners k = 0.62 | `NotchShape` disassembly + website notch module |
-| Open spring | response 0.48, damping 0.88 | `NotchView.openAnimation` |
-| Close spring | response 0.40, damping 0.95 | `NotchView.closeAnimation` |
-| Reduce Motion | easeInOut 0.2 s | same functions |
-| Open speed | standard ×1, slower ×0.8, slowest ×0.65 | `NotchOpenSpeed` |
-| Notchless handle | 184 × 8 pt | `generalSettings.handleSize` |
-| Content padding | 12 pt | `generalSettings.contentPadding` |
-| Colors | `noteBG`, `selected`, `weekendPink`, … | `Assets.car` |
-| Tabs and shortcuts | nook 1 … agents 7, ⌃⌘digit | `navigationShortcutsSettings` (modifier meaning inferred) |
-| Settings keys | `generalSettings`, `clipboardSettings`, `mediaWidgetSettings`, … (JSON in UserDefaults) | user defaults |
-| Enum cases | widgets, live activities, clipboard filters, weather conditions, agent phases … | Swift field metadata |
-
 ## Feature coverage compared with NotchNook
 
 | NotchNook feature | Notchly | Notes |
@@ -205,10 +214,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code layout and guidelines, and [
 | Navigation dock (compact / icons / dots) + ⌃⌘1–7 | yes | |
 | Nook widget grid + reorder | yes | right-click a widget and choose Edit Widgets to drag, remove or add widgets |
 | Widgets: media, calendar, weather, timer, to-dos, activity, AI usage, pulse, clipboard, notes, tray, volume, shortcuts, mirror, quick apps | yes (15/15) | |
-| Music tab: artwork, scrubber, transport, synced lyrics (LRCLIB), output picker | yes | Spotify + Apple Music via AppleScript; no system-wide MediaRemote source, no queue, no app volume mixer |
+| Music tab: artwork, scrubber, transport, synced lyrics (LRCLIB), output picker | yes | Music and Spotify plus optional system data when available. No queue. |
 | Media live activity + visualizer | yes | bars are simulated, not an audio tap |
-| Volume HUD | yes | shown beside the system HUD, does not replace it |
-| Tray: drop, thumbnails, drag out, AirDrop, share, persist, convert | yes | converts images, video and documents; no video downloads |
+| Volume HUD | yes | optional volume key interception, system brightness unchanged |
+| Tray: drop, thumbnails, drag out, AirDrop, share, persist, convert | yes | converts images, video and documents; direct video links with optional trimming |
 | Clipboard history: 7 filters, search, favorites, retention, skip passwords, excluded apps | yes | no categories |
 | Calendar tab: day strip, agenda, Join links, new-event composer, upcoming-meeting activity | yes | |
 | Weather (Open-Meteo) | yes | no air quality |
@@ -219,7 +228,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code layout and guidelines, and [
 | Battery live activity | yes | |
 | Glass look (open notch) | yes | macOS 26 and later |
 | Drag Shelf | yes | Shake while dragging files. Drop them on the shelf, then drag them out or choose To Tray. |
-| Terminal, Lock-screen widgets, Messages, Downloads, Video downloader, Bluetooth/AirPods, per-app volume, any Now Playing app | no | see docs/ship/FEATURE_MATRIX.md: some wait for an owner decision on permissions or private APIs |
+| Messages, Downloads, Bluetooth, per-app volume | opt-in | See Optional tools and the live checks in docs/ship/TEST_CASES.md |
+| Terminal and lock-screen widgets | no | Terminal excluded by owner. No confirmed public lock-screen integration. |
 | Automatic updates | yes | GitHub releases only; HTTPS + published SHA-256, no separate publisher signature |
 
 ## License

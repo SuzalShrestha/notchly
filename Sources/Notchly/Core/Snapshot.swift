@@ -93,6 +93,7 @@ enum Snapshot {
             try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("\(name).png"))
             print("wrote", name)
         }
+        hosted("video-download", size: CGSize(width: 712, height: 176), view: AnyView(VideoForm()))
         hosted("app-mixer", size: CGSize(width: 712, height: 184), view: AnyView(MixerPanel(preview: [
             MixChannel(id: 1, name: "Music", gain: 0.64), MixChannel(id: 2, name: "Safari", gain: 0.35),
             MixChannel(id: 3, name: "Podcasts", gain: 1)])))

@@ -6,6 +6,10 @@ All notable changes to Notchly. Versions follow [semantic versioning](https://se
 
 ### Added
 
+- Optional Bluetooth and Downloads activities, app volume, Messages replies and volume key handling. All five switches reset at quit.
+- System playback metadata when MediaRemote permits it. Music and Spotify retain their native bridge.
+- Direct video links in Tray with optional trimming, cancellation and local storage.
+
 - **Drag Shelf** holds file references while you work. Shake during a file drag to open it.
 - **Allow Once** and **Deny** for Claude Code and Codex permission requests. Turn on this option in Agents settings and connect each agent.
 - New Pomodoro timers keep the 25-minute default after relaunch. Existing and custom values stay in place.
