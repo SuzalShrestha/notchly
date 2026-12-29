@@ -41,8 +41,8 @@ display sleeps. Re-check case 4 when the displays are awake.
 
 ## Candidate checks
 
-The candidate is `e107111` on `SuzalShrestha/notchly-complete`. See `release-build-final.txt`, `isolation-test-final.txt`, `verify-final.txt` and `coverage-negative.txt`.
-A temporary build with the call to MediaFeature.selfTest removed failed coverage. The previous candidate had 17 definitions. This candidate has 24.
+The candidate is `b35d504` on `SuzalShrestha/notchly-complete`. See `release-build-final.txt`, `isolation-test-final.txt`, `verify-final.txt` and `coverage-negative.txt`.
+A temporary build with the call to MediaFeature.selfTest removed failed coverage. The previous candidate had 17 definitions. This candidate has 26.
 The hook tests use a temporary socket and simulated requests. A system sandbox extension diagnostic also appears in the test output. Its source is unconfirmed. The files in the real agent home stay unchanged.
 Real Claude Code and Codex sessions, the release move alert, login registration, real Automation denial and live drag operations still need checks outside this automated run.
 The independent reviewer checked the changes since 2f90a43. The reviewer confirmed all five fixes in badf0b3 by source inspection.
@@ -60,7 +60,7 @@ Use only test files. Do not change privacy permissions.
 ```zsh
 root=$(git rev-parse --show-toplevel) &&
 check=$(mktemp -d /tmp/notchly-check.XXXXXX) &&
-git worktree add --detach "$check/src" e107111 &&
+git worktree add --detach "$check/src" b35d504 &&
 cd "$check/src" &&
 scripts/isolation-test.sh &&
 env -u NOTCHLY_RELEASE NOTCHLY_BUNDLE_ID=com.sujal.notchly.dev ./make-app.sh &&
