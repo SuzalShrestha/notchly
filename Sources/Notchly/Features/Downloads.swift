@@ -60,7 +60,7 @@ final class Downloads {
                     return
                 }
                 let active = scan.update(sizes, at: Date())
-                if active.isEmpty { center.remove(.fileDownloading) }
+                if active.isEmpty { if center.activities[.fileDownloading] != nil { center.remove(.fileDownloading) } }
                 else { center.show(Self.activity(active)) }
                 try? await Task.sleep(for: .seconds(3))
             }

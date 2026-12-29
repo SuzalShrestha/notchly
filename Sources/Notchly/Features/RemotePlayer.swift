@@ -6,7 +6,7 @@ enum RemotePlayer {
     private static func symbol(_ name: String) -> UnsafeMutableRawPointer? { library.flatMap { dlsym($0, name) } }
     typealias Read = @convention(c) (DispatchQueue, @escaping @convention(block) (NSDictionary?) -> Void) -> Void
     typealias Send = @convention(c) (UInt32, CFDictionary?) -> Bool
-    typealias Seek = @convention(c) (Double) -> Bool
+    typealias Seek = @convention(c) (Double) -> Void
 
     static func parse(_ info: NSDictionary?) -> NowPlaying? {
         func field(_ name: String) -> Any? { info?["kMRMediaRemoteNowPlayingInfo" + name] }
@@ -45,7 +45,7 @@ enum RemotePlayer {
     }
     static func seek(_ seconds: Double) {
         if seconds.isFinite, seconds >= 0, let ptr = symbol("MRMediaRemoteSetElapsedTime") {
-            _ = unsafeBitCast(ptr, to: Seek.self)(seconds)
+            unsafeBitCast(ptr, to: Seek.self)(seconds)
         }
     }
 

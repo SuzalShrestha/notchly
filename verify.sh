@@ -8,6 +8,8 @@ scripts/isolation-test.sh
 unset NOTCHLY_RELEASE NOTCHLY_HOME
 export NOTCHLY_BUNDLE_ID=com.sujal.notchly.dev
 ./make-app.sh
+clang -std=c11 -I Sources/MixIO/include Sources/MixIO/MixIO.c scripts/mix-test.c -o build/mix-test
+build/mix-test
 # Self-tests use assert, which -O strips: run them on a debug build.
 SDK=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
 [[ -d $SDK ]] && export SDKROOT=$SDK

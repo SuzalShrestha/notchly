@@ -725,6 +725,7 @@ final class VolumeService {
         }
         deviceID = Self.get(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice,
                             scope: kAudioObjectPropertyScopeGlobal, AudioObjectID(kAudioObjectUnknown)) ?? AudioObjectID(kAudioObjectUnknown)
+        Mixer.shared.outputChanged()
         guard deviceID != kAudioObjectUnknown else { return }
         for sel in Self.watched {
             var a = Self.address(sel)
@@ -840,6 +841,7 @@ final class VolumeService {
 private struct VolumeHUDIcon: View {
     var body: some View {
         Image(systemName: VolumeService.shared.symbol).font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
+            .accessibilityHidden(true)
             .contentTransition(Motion.reduceMotion ? .identity : .symbolEffect(.replace))
     }
 }
@@ -852,6 +854,9 @@ private struct VolumeHUDLevel: View {
             Capsule().fill(.white).frame(width: 40 * CGFloat(v.isMuted ? 0 : v.volume))
         }
         .frame(width: 40, height: 5)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Volume")
+        .accessibilityValue(v.isMuted ? "Muted" : "\(Int((v.volume * 100).rounded())) percent")
         .animation(Motion.respecting(Motion.snappy), value: v.volume)
     }
 }

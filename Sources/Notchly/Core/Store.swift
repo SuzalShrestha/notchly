@@ -203,7 +203,11 @@ final class LiveActivityCenter {
         let s = Self.settings.value
         guard s.enabled else { return nil }
         return activities.values
-            .filter { !s.disabledKinds.contains($0.kind) && ($0.kind != .hud || s.showHUDReplacement) }
+            .filter { activity in
+                // These two kinds have their own session switches. Ignore legacy visibility flags.
+                if activity.kind == .fileDownloading || activity.kind == .bluetooth { return true }
+                return !s.disabledKinds.contains(activity.kind) && (activity.kind != .hud || s.showHUDReplacement)
+            }
             .max { $0.priority < $1.priority }
     }
 

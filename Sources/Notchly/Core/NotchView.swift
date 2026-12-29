@@ -13,7 +13,7 @@ struct NotchRootView: View {
             if model.isOpen {
                 OpenNotchContent(model: model, ear: shape.earRadius)
                     .transition(.asymmetric(
-                        insertion: .opacity.combined(with: .scale(scale: 0.86, anchor: .top)).animation(Motion.open().delay(0.04)),
+                        insertion: Motion.reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.86, anchor: .top)).animation(Motion.open().delay(0.04)),
                         removal: .opacity.animation(.easeOut(duration: 0.12))))
             } else {
                 ClosedNotchContent(model: model, ear: shape.earRadius)
@@ -23,6 +23,12 @@ struct NotchRootView: View {
         .frame(width: size.width + shape.earRadius * 2, height: size.height)
         .contentShape(shape)
         .onTapGesture { if !model.isOpen { model.open() } }
+        .onChange(of: MessagesStore.shared.enabled) {
+            if !MessagesStore.shared.enabled && model.utility == .messages { model.utility = nil }
+        }
+        .onChange(of: Mixer.shared.enabled) {
+            if !Mixer.shared.enabled && model.utility == .mixer { model.utility = nil }
+        }
         .environment(model)
         .preferredColorScheme(.dark)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

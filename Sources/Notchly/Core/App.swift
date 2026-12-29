@@ -82,7 +82,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if CommandLine.arguments.contains("--settings") { showSettings() }
     }
 
-    func applicationWillTerminate(_ notification: Notification) { Updates.installOnQuit() }
+    func applicationWillTerminate(_ notification: Notification) {
+        Mixer.shared.update(false)
+        VolumeKeys.shared.update(false)
+        Updates.installOnQuit()
+    }
 
     /// Opening the app again (Finder, Spotlight, Launchpad) while it runs shows Settings; there is no Dock icon to click.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
