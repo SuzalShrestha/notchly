@@ -125,21 +125,32 @@ enum FileConverter {
         try view.dataWithPDF(inside: view.bounds).write(to: out)
     }
 
-    private static func media(_ url: URL, to out: URL, format: Format) async throws {
+    private static func media(_ url: URL, to out: URL, format: Format, onStart: (@Sendable () -> Void)? = nil) async throws {
         let asset = AVURLAsset(url: url)
         let preset = format == .m4a ? AVAssetExportPresetAppleM4A : AVAssetExportPresetHighestQuality
         guard let session = AVAssetExportSession(asset: asset, presetName: preset) else { throw Failure(message: "This file cannot be converted") }
-        session.outputURL = out
+        // Each export owns its staging file. A failed concurrent export must never delete another result.
+        let staging = out.deletingLastPathComponent().appendingPathComponent(".\(UUID().uuidString).\(out.pathExtension)")
+        defer { try? FileManager.default.removeItem(at: staging) }
+        session.outputURL = staging
         session.outputFileType = format == .m4a ? .m4a : .mp4
-        // Cancelling the task cancels the export; the half-written file is removed below.
         nonisolated(unsafe) let s = session
-        // cancelExport before export starts makes AVFoundation throw, so a task cancelled early stops here.
         try Task.checkCancellation()
-        await withTaskCancellationHandler { await s.export() } onCancel: { s.cancelExport() }
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                s.exportAsynchronously { continuation.resume() }
+                // A cancellation that arrived before the session started is handled here.
+                if Task.isCancelled { s.cancelExport() }
+                onStart?()
+            }
+        } onCancel: {
+            if s.status == .waiting || s.status == .exporting { s.cancelExport() }
+        }
+        try Task.checkCancellation()
         guard session.status == .completed else {
-            try? FileManager.default.removeItem(at: out)
             throw Failure(message: session.error?.localizedDescription ?? "The conversion did not finish")
         }
+        try FileManager.default.moveItem(at: staging, to: out)
     }
 
     /// Converts and puts the result in the Tray; a failure is said in an alert.
@@ -156,7 +167,7 @@ enum FileConverter {
         }
     }
 
-    /// Image and text conversions in a temporary folder (video needs a real movie file, so it is not covered here).
+    /// Image, text and generated movie conversions in a temporary folder.
     @MainActor
     static func selfTest() async {
         selfTestRan()
@@ -220,6 +231,15 @@ enum FileConverter {
         task.cancel()
         let cancelled = try? await task.value
         precondition(cancelled == nil, "cancelled conversion must fail")
+        // Cancel after AVFoundation has accepted the export, while the cancellation handler is active.
+        let active = Task {
+            try await media(withAudio, to: dir.appendingPathComponent("cancel.mp4"), format: .mp4) {
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+        }
+        do { try await active.value; preconditionFailure("active export survived cancellation") }
+        catch is CancellationError {}
+        catch { preconditionFailure("unexpected export error: \(error)") }
         // Damaged file: fails with a message.
         let broken = dir.appendingPathComponent("broken.mov")
         try! Data((0..<4096).map { UInt8(truncatingIfNeeded: $0 &* 31) }).write(to: broken)
@@ -227,7 +247,7 @@ enum FileConverter {
         precondition(damaged == nil, "damaged movie must fail")
         let after = Set((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [])
         precondition(after.subtracting(before) == ["broken.mov"], "failed conversions left files: \(after.subtracting(before))")
-        print("converter video test: mp4 \(m), m4a \(a), silent mp4 \(sm); silent-to-m4a, cancelled and damaged failed cleanly")
+        print("converter video test: mp4 \(m), m4a \(a), silent mp4 \(sm); silent-to-m4a, cancelled before and during export, and damaged failed cleanly")
     }
 
     /// A 1 s, 64 x 64 H.264 movie, with a silent AAC track when `audio`.
@@ -339,12 +359,12 @@ enum FileConverter {
             for format in [Format.txt, .pdf] { _ = try? await convert(f, to: format, into: dir) }
         }
         // ODT made by textutil, with an external image link added to its content.xml.
-        if let odt = makeLinkedODT(in: dir, port: port) {
-            for format in [Format.txt, .pdf] { _ = try? await convert(odt, to: format, into: dir) }
-            print("converter remote-content test: ODT with an external image link converted")
-        } else {
-            print("converter remote-content test: ODT could not be made (textutil/zip missing)")
-        }
+        guard let odt = makeLinkedODT(in: dir, port: port) else { preconditionFailure("could not create linked ODT") }
+        let plain = try! await convert(odt, to: .txt, into: dir)
+        precondition(try! String(contentsOf: plain, encoding: .utf8).contains("Hello ODT"))
+        let pdf = try! await convert(odt, to: .pdf, into: dir)
+        precondition(try! Data(contentsOf: pdf).starts(with: Data("%PDF".utf8)))
+        print("converter remote-content test: ODT with an external image link converted to TXT and PDF")
         // A .txt holding HTML stays plain text; HTML is not a convertible input.
         precondition(try! loadText(dir.appendingPathComponent("linked.txt")).string.hasPrefix("<html>"))
         precondition(targets(for: dir.appendingPathComponent("linked.html")).isEmpty && (try? loadText(dir.appendingPathComponent("linked.html"))) == nil)

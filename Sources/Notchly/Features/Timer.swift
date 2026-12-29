@@ -54,6 +54,13 @@ final class TimerStore {
     static let settings = Setting("timerWidgetSettings", default: TimerWidgetSettings())
     /// New installs start at 25 minutes. An install from before this change (it has seen the welcome tour) that never
     /// saved Pomodoro settings keeps the 10 minutes it had.
+    // Commit the initial value before the welcome flag changes, even if no widget is opened.
+    static func seedPomodoro(defaults: UserDefaults) {
+        guard defaults.object(forKey: "pomodoroSettings") == nil else { return }
+        let initial = PomodoroSettings.defaultFor(existingInstall: defaults.bool(forKey: "didShowWelcome"))
+        defaults.set(try? JSONEncoder().encode(initial), forKey: "pomodoroSettings")
+    }
+
     static let pomodoro = Setting("pomodoroSettings", default: PomodoroSettings.defaultFor(existingInstall: AppPaths.defaults.bool(forKey: "didShowWelcome")))
     static let sounds = ["Glass", "Ping", "Hero", "Submarine", "Tink", "Purr", "Pop", "Funk", "Blow", "Bottle", "Frog", "Morse", "Sosumi", "Basso"]
 
@@ -132,6 +139,18 @@ final class TimerStore {
 
     static func selfTest() {
         selfTestRan()
+        let prefs = UserDefaults(suiteName: AppPaths.home.appendingPathComponent("timer-test").path)!
+        func focus() -> Int {
+            seedPomodoro(defaults: prefs)
+            return try! JSONDecoder().decode(PomodoroSettings.self, from: prefs.data(forKey: "pomodoroSettings")!).focusMinutes
+        }
+        precondition(focus() == 25)
+        prefs.set(true, forKey: "didShowWelcome")
+        precondition(focus() == 25)
+        prefs.removeObject(forKey: "pomodoroSettings")
+        precondition(focus() == 10)
+        prefs.set(try! JSONEncoder().encode(PomodoroSettings(focusMinutes: 42)), forKey: "pomodoroSettings")
+        precondition(focus() == 42)
         let t0 = Date(timeIntervalSince1970: 1_000_000)
         var e = TimerEntry(label: "Focus", totalSeconds: 300, remainingSeconds: 300, startedAt: t0, expiresAt: t0.addingTimeInterval(300))
         precondition(e.remaining(at: t0.addingTimeInterval(210)) == 90)

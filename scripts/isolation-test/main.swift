@@ -172,6 +172,11 @@ func moveTests() -> Int {
     _ = q.withCString { setxattr(t.src.path, "com.apple.quarantine", $0, strlen($0), 0, XATTR_NOFOLLOW) }
     let rejected = (try? BundleInstaller.install(t.src, into: t.apps, expectedID: "com.sujal.notchly", replace: false, clearQuarantine: true, verify: { _ in false }, trash: trashInto(t.trash))) == nil
     expect(rejected && BundleInstaller.hasQuarantine(t.src) && leftovers(t.apps).isEmpty, "bad signature: nothing cleared, nothing placed")
+    let prefs = UserDefaults(suiteName: root.appendingPathComponent("move-prefs").path)!
+    expect(MoveOffer.shouldAsk(version: "1.0", defaults: prefs), "first move offer")
+    MoveOffer.record(version: "1.0", defaults: prefs)
+    expect(!MoveOffer.shouldAsk(version: "1.0", defaults: prefs), "no second offer for this version")
+    expect(MoveOffer.shouldAsk(version: "1.1", defaults: prefs), "a new version may offer again")
     // No loop: the moved copy runs from Applications, so the layout does not ask again.
     let moved = PathLayout.resolve(bundleID: "com.sujal.notchly", bundlePath: "/Applications/Notchly.app", releaseMarker: "release",
                                    environment: [:], arguments: ["Notchly"], userHome: home, temp: temp, pid: 1)

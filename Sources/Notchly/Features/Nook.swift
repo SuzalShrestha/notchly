@@ -27,7 +27,7 @@ enum Features {
         var ran: [String] = []
         func check(_ name: String, _ body: () -> Void) { body(); ran.append(name) }
         check("notch geometry") { NotchGeometry.selfTest() }
-        check("pocket shake") { PocketStore.selfTest() }
+        check("drag shelf shake") { DragShelfStore.selfTest() }
         check("nook move") {
             precondition(NookFeature.moved([.media, .calendar, .timer], .calendar, by: 1) == [.media, .timer, .calendar])
             precondition(NookFeature.moved([.media, .calendar], .media, by: -1) == [.media, .calendar])
@@ -38,7 +38,7 @@ enum Features {
             for a in Theme.textOpacities { precondition(Theme.contrast(whiteAlpha: a, on: 0) >= 4.5 && Theme.contrast(whiteAlpha: a, on: 0.11) >= 4.5) }
             precondition(Theme.contrast(whiteAlpha: 0.32, on: 0) < 4.5)   // the old tertiary value failed AA
         }
-        precondition(ran == ["notch geometry", "pocket shake", "nook move", "login item gate", "text contrast"], "\(ran)")
+        precondition(ran == ["notch geometry", "drag shelf shake", "nook move", "login item gate", "text contrast"], "\(ran)")
         print("selftest checks: " + ran.joined(separator: ", "))
         MediaFeature.selfTest()
         TrayFeature.selfTest()

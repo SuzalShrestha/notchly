@@ -100,6 +100,14 @@ enum MoveOffer: Equatable {
     /// Both /Applications and ~/Applications have Notchly.app: do not guess which one to use; tell the user.
     case inBothFolders
 
+    static func shouldAsk(version: String, defaults: UserDefaults) -> Bool {
+        defaults.string(forKey: "lastMoveOfferVersion") != version
+    }
+
+    static func record(version: String, defaults: UserDefaults) {
+        defaults.set(version, forKey: "lastMoveOfferVersion")
+    }
+
     /// Which Applications folder to use: the one that already has Notchly.app, /Applications when neither has one,
     /// and nil when both have one.
     static func folder(systemHasCopy: Bool, userHasCopy: Bool, system: URL, user: URL) -> URL? {

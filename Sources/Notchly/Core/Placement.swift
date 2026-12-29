@@ -1,8 +1,7 @@
 import AppKit
 
 /// A release build that runs outside Applications (Downloads, a disk image, App Translocation) asks to be moved there.
-/// Runs first in main(), before any store, preference, socket, hook, updater or login item is touched: it reads only
-/// AppPaths.layout (pure) and the Info.plist of this bundle and of the copy in Applications.
+/// Runs first in main(), before feature startup. Remember the offer once per version across translocated paths.
 @MainActor
 enum Placement {
     static func offerMoveIfNeeded() {
@@ -11,6 +10,7 @@ enum Placement {
         if let id = Bundle.main.bundleIdentifier,
            NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: { $0 != .current }) { return }
 
+        guard MoveOffer.shouldAsk(version: AppInfo.version, defaults: AppPaths.defaults) else { return }
         let fm = FileManager.default
         let system = URL(fileURLWithPath: "/Applications", isDirectory: true)
         let user = fm.homeDirectoryForCurrentUser.appendingPathComponent("Applications", isDirectory: true)
@@ -23,7 +23,7 @@ enum Placement {
             ? (bundleID: BundleInstaller.bundleID(at: installedURL), version: BundleInstaller.version(at: installedURL) ?? "?") : nil
         let offer = chosen == nil ? .inBothFolders : MoveOffer.decide(thisVersion: AppInfo.version, installed: installed)
         let here = Bundle.main.bundleURL.deletingLastPathComponent().path
-        let keep = "If you choose Not Now, Notchly runs from here with your usual settings, but cannot update itself or open at login until it is in Applications."
+        let keep = "This prompt appears once per version. If you choose Not Now, Notchly runs from here with your usual settings, but cannot update itself or open at login until it is in Applications."
 
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
@@ -50,6 +50,7 @@ enum Placement {
             alert.informativeText = "Notchly does not replace an app it does not know. To use this copy from Applications, rename or remove the other app, then move this one there by hand.\n\n\(keep)"
         }
         alert.addButton(withTitle: "Not Now")
+        MoveOffer.record(version: AppInfo.version, defaults: AppPaths.defaults)
         let choice = alert.runModal()
         defer { NSApp.setActivationPolicy(CommandLine.arguments.contains("--dock") ? .regular : .accessory) }
         guard choice == .alertFirstButtonReturn, offer != .blockedByOtherApp, offer != .inBothFolders else { return }

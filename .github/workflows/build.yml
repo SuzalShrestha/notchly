@@ -37,9 +37,13 @@ jobs:
             [[ $(/usr/libexec/PlistBuddy -c 'Print :NotchlyDistribution' build/Notchly.app/Contents/Info.plist) == release ]] || { echo "::error::release marker missing"; exit 1; }
           fi
       - name: Self-tests (debug build; -O strips assert)
-        run: swift build && .build/debug/Notchly --selftest
+        run: |
+          set -eo pipefail
+          swift build
+          .build/debug/Notchly --selftest | tee build/selftest.log
+          scripts/selftest-coverage.sh build/selftest.log
       - name: Snapshots
-        run: build/Notchly.app/Contents/MacOS/Notchly --snapshot build/snapshots
+        run: .build/debug/Notchly --snapshot build/snapshots
       - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
         with: { name: snapshots, path: build/snapshots }
       - name: Zip

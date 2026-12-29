@@ -234,6 +234,7 @@ private struct TrayTile: View {
             TrayStore.shared.draggingOut = true
             return NSItemProvider(contentsOf: file.url) ?? NSItemProvider()
         }
+        .copyOnlyFileDrag()
         .contextMenu {
             Button("Open") { NSWorkspace.shared.open(file.url) }
             Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }
@@ -291,8 +292,8 @@ struct TrayPane: View {
                 SettingsRow(title: "Enable tray", subtitle: "Drop files on the notch to keep them close at hand.") {
                     Toggle("", isOn: s.binding(\.enabled)).labelsHidden()
                 }
-                SettingsRow(title: "Pocket", subtitle: "Shake the pointer while you drag files: a small shelf appears to hold them.") {
-                    Toggle("", isOn: PocketStore.settings.binding(\.enabled)).labelsHidden()
+                SettingsRow(title: "Drag Shelf", subtitle: "Shake the pointer while you drag files: a small shelf appears to hold them.") {
+                    Toggle("", isOn: DragShelfStore.settings.binding(\.enabled)).labelsHidden()
                 }
                 SettingsRow(title: "Show file count in the closed notch") {
                     Toggle("", isOn: Binding(
@@ -308,5 +309,18 @@ struct TrayPane: View {
             }
         }
         .onChange(of: s.value) { store.updateActivity() }
+    }
+}
+
+extension View {
+    /// SwiftUI exposes drag operation masks from macOS 26 onward.
+    @ViewBuilder func copyOnlyFileDrag() -> some View {
+        if #available(macOS 26, *) {
+            dragConfiguration(.init(
+                operationsWithinApp: .init(allowCopy: true, allowMove: false, allowDelete: false),
+                operationsOutsideApp: .init(allowCopy: true, allowMove: false, allowDelete: false)))
+        } else {
+            self
+        }
     }
 }

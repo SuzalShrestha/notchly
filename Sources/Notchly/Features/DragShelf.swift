@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// Pocket: shake the pointer while dragging files and a small shelf appears under it to hold them. Drop the files
+/// Drag Shelf: shake the pointer while dragging files and a small shelf appears under it to hold them. Drop the files
 /// in, carry on, and drag them out later (or send them to the Tray). The files stay where they are on disk; the
-/// Pocket only keeps references for this session. Uses the pointer monitors the notch already has (no permission).
+/// Drag Shelf only keeps references for this session. Uses the pointer monitors the notch already has (no permission).
 struct ShakeDetector {
     /// Horizontal direction changes needed, each after at least `minTravel` points, within `window` seconds.
     var reversals = 4
@@ -35,12 +35,19 @@ struct ShakeDetector {
     mutating func reset() { anchorX = nil; direction = 0; turns = [] }
 }
 
-struct PocketSettings: Codable, Equatable { var enabled = true }
+struct DragShelfSettings: Codable, Equatable { var enabled = true }
 
 @MainActor @Observable
-final class PocketStore {
-    static let shared = PocketStore()
-    static let settings = Setting("pocketSettings", default: PocketSettings())
+final class DragShelfStore {
+    static let shared = DragShelfStore()
+    static let settings: Setting<DragShelfSettings> = {
+        // Import the pre-release key once. Never override an explicit current setting.
+        let defaults = AppPaths.defaults
+        if defaults.object(forKey: "dragShelfSettings") == nil, let old = defaults.data(forKey: "pocketSettings") {
+            defaults.set(old, forKey: "dragShelfSettings")
+        }
+        return Setting("dragShelfSettings", default: DragShelfSettings())
+    }()
     private(set) var files: [URL] = []
     @ObservationIgnored private var panel: NotchPanel?
     @ObservationIgnored private var shake = ShakeDetector()
@@ -59,6 +66,7 @@ final class PocketStore {
 
     func remove(_ url: URL) {
         files.removeAll { $0 == url }
+        if files.isEmpty { close() }
     }
 
     func moveAllToTray() {
@@ -71,6 +79,21 @@ final class PocketStore {
         panel?.orderOut(nil); panel?.close(); panel = nil
     }
 
+    // Drag sessions can consume mouse-up. Poll only while the shelf is empty.
+    // Give asynchronous drop providers time to start before closing the panel.
+    private var pendingDrops = 0
+    func load(_ provider: NSItemProvider) {
+        pendingDrops += 1
+        let target = panel
+        _ = provider.loadObject(ofClass: URL.self) { [weak self, weak target] url, _ in
+            DispatchQueue.main.async {
+                guard let self, let target, self.panel === target else { return }
+                self.pendingDrops -= 1
+                if let url, url.isFileURL { self.add([url]) }
+            }
+        }
+    }
+
     private func show(at p: CGPoint) {
         let size = CGSize(width: 236, height: 150)
         let screen = NSScreen.screens.first { $0.frame.contains(p) }?.visibleFrame ?? .zero
@@ -81,9 +104,17 @@ final class PocketStore {
         w.level = .floating
         w.ignoresMouseEvents = false
         w.sharingType = Settings.general.value.showNotchInScreenshots ? .readOnly : .none
-        w.contentView = NSHostingView(rootView: PocketView().frame(width: size.width, height: size.height))
+        w.contentView = NSHostingView(rootView: DragShelfView().frame(width: size.width, height: size.height))
         w.orderFrontRegardless()
         panel = w
+        pendingDrops = 0
+        Task { @MainActor [weak w] in
+            while let window = w, panel === window, files.isEmpty {
+                try? await Task.sleep(for: .seconds(1))
+                guard panel === window, files.isEmpty else { return }
+                if NSEvent.pressedMouseButtons & 1 == 0 && pendingDrops == 0 { close() }
+            }
+        }
     }
 
     static func selfTest() {
@@ -107,21 +138,21 @@ final class PocketStore {
     }
 }
 
-/// The Pocket shelf: a drop target, then the held files, each draggable out again.
-struct PocketView: View {
+/// The Drag Shelf: a drop target, then the held files, each draggable out again.
+struct DragShelfView: View {
     @State private var targeted = false
     var body: some View {
-        let store = PocketStore.shared
+        let store = DragShelfStore.shared
         VStack(alignment: .leading, spacing: Space.s) {
             HStack(spacing: Space.s) {
-                WidgetHeader(symbol: "tray.and.arrow.down.fill", title: "Pocket",
+                WidgetHeader(symbol: "tray.and.arrow.down.fill", title: "Drag Shelf",
                              trailing: store.files.isEmpty ? nil : "\(store.files.count)")
                 if !store.files.isEmpty {
                     Button("To Tray") { store.moveAllToTray() }
                         .buttonStyle(GhostButtonStyle(compact: true))
                         .help("Move these files to the Tray")
                 }
-                RoundButton(symbol: "xmark", size: 22, label: "Close Pocket") { store.close() }
+                RoundButton(symbol: "xmark", size: 22, label: "Close Drag Shelf") { store.close() }
             }
             if store.files.isEmpty {
                 VStack(spacing: Space.xs) {
@@ -139,7 +170,8 @@ struct PocketView: View {
                                 Text(url.lastPathComponent).font(Theme.micro).foregroundStyle(Theme.secondaryText).lineLimit(1).frame(width: 60)
                             }
                             .onDrag { NSItemProvider(contentsOf: url) ?? NSItemProvider() }
-                            .contextMenu { Button("Remove from Pocket") { store.remove(url) } }
+                            .copyOnlyFileDrag()
+                            .contextMenu { Button("Remove from Drag Shelf") { store.remove(url) } }
                             .accessibilityElement(children: .ignore)
                             .accessibilityLabel(url.lastPathComponent)
                             .accessibilityHint("Drag out to use it")
@@ -157,12 +189,7 @@ struct PocketView: View {
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
         .onDrop(of: [.fileURL], isTargeted: $targeted) { providers in
-            for p in providers {
-                _ = p.loadObject(ofClass: URL.self) { url, _ in
-                    guard let url, url.isFileURL else { return }
-                    DispatchQueue.main.async { PocketStore.shared.add([url]) }
-                }
-            }
+            for p in providers { store.load(p) }
             return true
         }
     }

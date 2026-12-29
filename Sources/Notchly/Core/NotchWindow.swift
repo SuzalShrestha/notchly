@@ -461,12 +461,12 @@ final class NotchManager {
             // The mouse-up was eaten by a drag session (e.g. dragging a tray file out): end the drag here.
             mouseUp()
         }
-        if dragHasFiles { PocketStore.shared.dragMoved(to: p) }
+        if dragHasFiles { DragShelfStore.shared.dragMoved(to: p) }
         for c in controllers { c.pointerMoved(to: p, draggingFiles: dragHasFiles) }
     }
 
     private func mouseUp() {
-        PocketStore.shared.dragEnded()
+        DragShelfStore.shared.dragEnded()
         let p = NSEvent.mouseLocation
         dragHasFiles = false
         for c in controllers { c.dragEnded(at: p) }

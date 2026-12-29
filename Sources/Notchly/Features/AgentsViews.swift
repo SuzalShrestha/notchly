@@ -636,7 +636,10 @@ struct AgentWorkingWingLabel: View {
 struct AgentAlertWingLabel: View {
     var body: some View {
         let store = AgentStore.shared
-        if let s = store.sorted.first(where: \.phase.needsAttention) {
+        if let request = ApprovalStore.shared.pending.first {
+            Text("Allow?").font(Theme.caption.weight(.semibold)).foregroundStyle(Theme.warning)
+                .accessibilityLabel("\(request.harness.name) requests permission for \(request.tool)")
+        } else if let s = store.sorted.first(where: \.phase.needsAttention) {
             Text(s.phase == .needsPermission ? "Allow?" : "Input").font(Theme.caption.weight(.semibold))
                 .foregroundStyle(Theme.warning).lineLimit(1)
                 .accessibilityLabel("\(s.project) needs you: \(s.attentionLine)")

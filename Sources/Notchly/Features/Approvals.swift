@@ -19,6 +19,7 @@ struct ApprovalRequest: Identifiable, Sendable {
     let details: String
     let cwd: String
     let sessionID: String
+    let toolUseID: String?
     /// Seconds the hook script waits; the card goes away 1 s before.
     let wait: TimeInterval
 
@@ -41,18 +42,22 @@ struct ApprovalRequest: Identifiable, Sendable {
               let p = o["payload"] as? [String: Any], p["hook_event_name"] as? String == "PermissionRequest",
               let tool = p["tool_name"] as? String, !tool.isEmpty,
               let sid = p["session_id"] as? String, !sid.isEmpty else { return nil }
-        let agent = env["agent"] as? String
+        guard let agent = env["agent"] as? String, ["-", "codex"].contains(agent),
+              let seconds = env["wait"] as? String, let duration = Int(seconds), (1...120).contains(duration),
+              var input = p["tool_input"] as? [String: Any], !input.isEmpty,
+              input["command"] == nil || input["command"] is String,
+              tool != "Bash" || (input["command"] as? String)?.isEmpty == false else { return nil }
         harness = Harness(payload: p, event: "PermissionRequest", agent: agent == "-" ? nil : agent)
         // Only agents whose decision contract is documented; Grok also runs Claude's hooks.
         guard harness == .claude || harness == .codex else { return nil }
         self.tool = tool
         sessionID = sid
+        toolUseID = p["tool_use_id"] as? String ?? p["toolUseId"] as? String
         cwd = p["cwd"] as? String ?? ""
-        var input = p["tool_input"] as? [String: Any] ?? [:]
         command = input.removeValue(forKey: "command") as? String
-        let json = input.isEmpty ? Data() : (try? JSONSerialization.data(withJSONObject: input, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])) ?? Data()
-        details = String(decoding: json, as: UTF8.self)
-        wait = min(120, max(5, Double(env["wait"] as? String ?? "") ?? 30))
+        guard let json = try? JSONSerialization.data(withJSONObject: input, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) else { return nil }
+        details = input.isEmpty ? "" : String(decoding: json, as: UTF8.self)
+        wait = TimeInterval(duration)
     }
 }
 
@@ -70,7 +75,7 @@ final class ApprovalStore {
     func receive(_ r: ApprovalRequest?, socket fd: Int32) {
         var one: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, socklen_t(MemoryLayout<Int32>.size))
-        guard let r, isOn, pending.count < Self.maxPending else { close(fd); return }
+        guard let r, isOn, r.fitsOnCard, pending.count < Self.maxPending else { close(fd); return }
         pending.append(r)
         sockets[r.id] = fd
         timers[r.id] = Timer.scheduledTimer(withTimeInterval: max(1, r.wait - 1), repeats: false) { [weak self] _ in
@@ -87,8 +92,19 @@ final class ApprovalStore {
     func handBack(_ id: UUID) { finish(id, reply: nil) }
 
     /// The agent went on (the tool ran, or the turn stopped): you answered in the terminal, so the card goes.
-    func agentMoved(session: String, endedTool: String?) {
-        for r in pending where r.sessionID == session && (endedTool == nil || endedTool == r.tool) { finish(r.id, reply: nil) }
+    func agentMoved(session: String, endedTool: String?, toolUseID: String? = nil) {
+        let matches = pending.filter { $0.sessionID == session && (endedTool == nil || endedTool == $0.tool) }
+        if endedTool == nil {
+            for request in matches { handBack(request.id) }
+        } else if let toolUseID, let match = matches.first(where: { $0.toolUseID == toolUseID }) {
+            handBack(match.id)
+        } else if matches.count == 1, matches[0].toolUseID == nil || toolUseID == nil {
+            handBack(matches[0].id)
+        }
+    }
+
+    func cancelPending(for harness: Harness? = nil) {
+        for request in pending where harness == nil || request.harness == harness { handBack(request.id) }
     }
 
     @discardableResult
@@ -96,7 +112,7 @@ final class ApprovalStore {
         guard let fd = sockets.removeValue(forKey: id) else { return false }
         timers.removeValue(forKey: id)?.invalidate()
         var sent = false
-        if let reply {
+        if let reply, isOn {
             let bytes = Array(reply.utf8)
             sent = write(fd, bytes, bytes.count) == bytes.count
         }
@@ -174,14 +190,31 @@ final class ApprovalStore {
         }
         func answer(_ act: @escaping @MainActor (UUID) -> Void) async -> (out: String, code: Int32) {
             async let result = hook(claudeInput, ["approve", "-", "10"])
-            while store.pending.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+            for _ in 0..<500 where store.pending.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
             precondition(store.pending.count == 1 && store.pending[0].command == "rm -rf node_modules\nls")
             act(store.pending[0].id)
             let r = await result
             precondition(store.pending.isEmpty)
             return r
         }
-        let allow = await answer { precondition(store.decide($0, allow: true)) }
+        precondition(!AgentsSettings().approveInNotch)
+        for invalid in [claudeInput.replacingOccurrences(of: "tool_input", with: "missing"),
+                        claudeInput.replacingOccurrences(of: #""command":"#, with: #""command":123,"other":"#),
+                        huge, "{}"] {
+            let result = await hook(invalid, ["approve", "-", "2"])
+            precondition(result == ("", 0) && store.pending.isEmpty)
+        }
+        let switchedOff = await answer { id in
+            AgentsFeature.settings.value.approveInNotch = false
+            store.cancelPending()
+            AgentsFeature.settings.value = on
+            precondition(!store.decide(id, allow: true))
+        }
+        precondition(switchedOff == ("", 0))
+        let allow = await answer {
+            precondition(store.decide($0, allow: true))
+            precondition(!store.decide($0, allow: true))
+        }
         let allowJSON = (try? JSONSerialization.jsonObject(with: Data(allow.out.utf8))) as? [String: Any]
         let allowDecision = (allowJSON?["hookSpecificOutput"] as? [String: Any])?["decision"] as? [String: Any]
         precondition(allow.code == 0 && allowDecision?["behavior"] as? String == "allow" && allowDecision?.count == 1, allow.out)
@@ -192,10 +225,25 @@ final class ApprovalStore {
         let back = await answer { store.handBack($0) }
         let moved = await answer { _ in store.agentMoved(session: "s1", endedTool: "Bash") }
         precondition(back == ("", 0) && moved == ("", 0))
+        // Two commands from the same session can finish in either order.
+        @Sendable func parallel(_ token: String) async -> (out: String, code: Int32) {
+            await hook(claudeInput.replacingOccurrences(of: #""tool_name""#, with: #""tool_use_id":"\#(token)","tool_name""#), ["approve", "-", "10"])
+        }
+        async let first = parallel("one")
+        async let second = parallel("two")
+        for _ in 0..<500 where store.pending.count < 2 { try? await Task.sleep(for: .milliseconds(10)) }
+        store.agentMoved(session: "s1", endedTool: "Bash")
+        precondition(store.pending.count == 2)
+        store.agentMoved(session: "s1", endedTool: "Bash", toolUseID: "two")
+        precondition(store.pending.count == 1 && store.pending.first?.toolUseID == "one")
+        store.cancelPending()
+        let pair = await (first, second)
+        precondition(pair.0 == ("", 0) && pair.1 == ("", 0))
         let t0 = Date()
         let timedOut = await hook(claudeInput, ["approve", "-", "1"])
-        precondition(timedOut == ("", 0) && Date().timeIntervalSince(t0) < 5 && store.pending.count == 1)
-        while !store.pending.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }   // the card goes by itself
+        precondition(timedOut == ("", 0) && Date().timeIntervalSince(t0) < 5)
+        for _ in 0..<100 where !store.pending.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }   // the card goes by itself
+        precondition(store.pending.isEmpty)
         let noApp = await hook(claudeInput, ["approve", "-", "2"], socket: dir.appendingPathComponent("none.sock").path)
         precondition(noApp == ("", 0))
         let wrongWord = await answer { id in
@@ -204,13 +252,18 @@ final class ApprovalStore {
             store.handBack(id)
         }
         precondition(wrongWord == ("", 0))
+        let truncated = await answer { id in
+            _ = write(store.sockets[id]!, Array("allow".utf8), 5)
+            store.handBack(id)
+        }
+        precondition(truncated == ("", 0))
         var off = on; off.approveInNotch = false
         AgentsFeature.settings.value = off
         let disabled = await hook(claudeInput, ["approve", "-", "10"])
         precondition(disabled == ("", 0) && store.pending.isEmpty)
         AgentsFeature.settings.value = before
         unlink(sock)
-        print("approval test: allow and deny answered; hand back, agent moved on, timeout, no app, wrong word and setting off gave no output")
+        print("approval test: allow and deny answered; hand back, agent moved on, timeout, no app, wrong word, invalid input, oversized input and setting off gave no output")
     }
 }
 
@@ -241,6 +294,8 @@ struct ApprovalCard: View {
                         if let command = request.command { Text(command).font(Theme.mono(11, weight: .semibold)).foregroundStyle(.white) }
                         if !request.details.isEmpty { Text(request.details).font(Theme.mono(10)).foregroundStyle(.white.opacity(0.75)) }
                     }
+                    .lineLimit(nil)
+                    .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(8)
@@ -271,7 +326,7 @@ struct ApprovalCard: View {
         .task(id: request.id) {
             armed = false
             try? await Task.sleep(for: .seconds(1))
-            armed = true
+            if !Task.isCancelled { armed = true }
         }
     }
 }

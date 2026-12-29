@@ -486,7 +486,7 @@ final class AgentStore {
         s.apply(e.kind, toolUseID: e.toolUseID)
         sessions[e.sessionID] = s
         switch e.kind {
-        case .toolEnd(let tool, _): ApprovalStore.shared.agentMoved(session: e.sessionID, endedTool: tool)
+        case .toolEnd(let tool, _): ApprovalStore.shared.agentMoved(session: e.sessionID, endedTool: tool, toolUseID: e.toolUseID)
         case .stop, .interrupted, .prompt: ApprovalStore.shared.agentMoved(session: e.sessionID, endedTool: nil)
         default: break
         }
@@ -566,6 +566,7 @@ final class AgentStore {
     func setHooks(_ harness: Harness = .claude, installed add: Bool) {
         guard let target = HookTarget.all.first(where: { $0.harness == harness }) else { return }
         do { try HookInstaller.apply(add: add, target: target, approve: AgentsFeature.settings.value.approveInNotch); hookError = nil } catch { hookError = "\(harness.name): \(error.localizedDescription)" }
+        if !add && hookError == nil { ApprovalStore.shared.cancelPending(for: harness) }
         refreshHookStatus()
     }
 
@@ -849,10 +850,11 @@ enum HookInstaller {
         # anything else prints nothing, and the agent asks you itself.
         if [ "$1" = approve ]; then
           w=$3; case "$w" in ''|*[!0-9]*) w=30 ;; esac
-          r=$( { printf '{"notchly":{"agent":"%s","event":"approve","wait":"%s"},"payload":' "$2" "$w"; cat; printf '}'; } | /usr/bin/nc -U -w "$w" \(shellQuoted(socket)) 2>/dev/null )
+          r=$( { printf '{"notchly":{"agent":"%s","event":"approve","wait":"%s"},"payload":' "$2" "$w"; cat; printf '}'; } | /usr/bin/nc -U -w "$w" \(shellQuoted(socket)) 2>/dev/null && printf . ) || exit 0
+          # A sentinel preserves the newline in command substitution. Reject truncated or extra lines.
           case "$r" in
-            allow) printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}' ;;
-            deny) printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied in Notchly"}}}' ;;
+            "allow\n.") printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}' ;;
+            "deny\n.") printf '%s\\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied in Notchly"}}}' ;;
           esac
           exit 0
         fi
@@ -1248,9 +1250,12 @@ struct AgentsPane: View {
             }
             SettingsCard(title: "Approve from the notch") {
                 SettingsRow(title: "Answer permission requests in the notch",
-                            subtitle: "Claude Code and Codex only. Off by default. After you turn it on, press Remove and then Connect for each agent. The notch shows the full request with Deny, Ask in Terminal and Allow Once; Allow Once allows only that request. With no answer, the agent asks you itself (Claude Code at the same time, Codex after 30 s).") {
+                            subtitle: "Claude Code and Codex only. Off by default. Press Connect if shown. Previously installed approval hooks resume when you turn this back on. The notch shows the full request with Deny, Ask in Terminal and Allow Once; Allow Once allows only that request. With no answer, the agent asks you itself (the hook waits up to 90 s for Claude Code or 30 s for Codex).") {
                     Toggle("", isOn: s.binding(\.approveInNotch)).labelsHidden().toggleStyle(.switch)
-                        .onChange(of: s.value.approveInNotch) { store.refreshHookStatus() }
+                        .onChange(of: s.value.approveInNotch) {
+                            if !s.value.approveInNotch { ApprovalStore.shared.cancelPending() }
+                            store.refreshHookStatus()
+                        }
                 }
             }
             SettingsCard(title: "Status") {
@@ -1259,7 +1264,12 @@ struct AgentsPane: View {
                 }
             }
             SettingsCard(title: "Agents tab") {
-                SettingsRow(title: "Show agent sessions") { Toggle("", isOn: s.binding(\.enabled)).labelsHidden().toggleStyle(.switch) }
+                SettingsRow(title: "Show agent sessions") {
+                    Toggle("", isOn: s.binding(\.enabled)).labelsHidden().toggleStyle(.switch)
+                        .onChange(of: s.value.enabled) {
+                            if !s.value.enabled { ApprovalStore.shared.cancelPending() }
+                        }
+                }
                 Divider()
                 SettingsRow(title: "Layout", subtitle: "Focus shows one session in depth; Grid and List show them all.") {
                     Picker("", selection: s.binding(\.layout)) {

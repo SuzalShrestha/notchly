@@ -7,7 +7,7 @@ import SwiftUI
 struct NotchlyMain {
     static func main() {
         let app = NSApplication.shared
-        // A release copy outside Applications asks to be moved before any data, preference or socket exists.
+        // A release copy outside Applications asks to be moved once per version before startup.
         MainActor.assumeIsolated { Placement.offerMoveIfNeeded() }
         let delegate = AppDelegate()
         app.delegate = delegate
@@ -50,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
            NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: { $0 != NSRunningApplication.current }) {
             exit(0)
         }
+        TimerStore.seedPomodoro(defaults: AppPaths.defaults)
         Features.start()
         PowerMonitor.shared.start()
         NotchManager.shared.start()

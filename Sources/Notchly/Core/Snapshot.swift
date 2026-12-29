@@ -63,8 +63,9 @@ enum Snapshot {
             Settings.general.value.openLook = .black
         }
 
-        // Pocket, empty and holding files; drawn by AppKit (its drop target is an AppKit view).
-        func hosted(_ name: String, size: CGSize = CGSize(width: 260, height: 174), view: AnyView = AnyView(PocketView().frame(width: 236, height: 150))) {
+        // Drag Shelf, empty and holding files; drawn by AppKit (its drop target is an AppKit view).
+        func hosted(_ name: String, size: CGSize = CGSize(width: 260, height: 174), view: AnyView? = nil) {
+            let view = view ?? AnyView(DragShelfView().frame(width: 236, height: 150))
             let host = NSHostingView(rootView: view.padding(12)
                 .frame(width: size.width, height: size.height).background(Color(hex: 0x2A1650)).preferredColorScheme(.dark))
             let window = NSWindow(contentRect: CGRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: false)
@@ -76,10 +77,10 @@ enum Snapshot {
             try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("\(name).png"))
             print("wrote", name)
         }
-        hosted("pocket-empty")
-        PocketStore.shared.add([URL(fileURLWithPath: "/System/Applications/Notes.app"), URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")])
-        hosted("pocket-files")
-        PocketStore.shared.close()
+        hosted("drag-shelf-empty")
+        DragShelfStore.shared.add([URL(fileURLWithPath: "/System/Applications/Notes.app"), URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")])
+        hosted("drag-shelf-files")
+        DragShelfStore.shared.close()
 
         // A permission request in the notch (hand-made Claude Code PermissionRequest input).
         let request = ApprovalRequest(json: Data(#"{"notchly":{"agent":"-","event":"approve","wait":"90"},"payload":{"session_id":"demo","cwd":"/Users/demo/notchly","hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"rm -rf build && swift build -c release","description":"Clean and build the release app"}}}"#.utf8))!
