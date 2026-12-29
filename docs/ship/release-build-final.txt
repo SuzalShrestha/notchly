@@ -1,7 +1,8 @@
-# clean release build at f29f669 2026-12-28T17:03:32Z, fresh scratch path (temporary folder)
-Building for production...
-~/orca/workspaces/Notchly/notchly-complete/Package.swift: Notchly-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/usr/lib' not found
-~/orca/workspaces/Notchly/notchly-complete/Package.swift: Notchly-product: ld: warning: search path '/Library/Developer/CommandLineTools/Developer/Library/Frameworks' not found
-Build complete! (53.02 secs)
+Candidate 9a0bda7
+swift package clean && ./make-app.sh
+Build complete! (78.47 secs)
+build/Notchly.app: replacing existing signature
+built build/Notchly.app
+build/Notchly.app: valid on disk
+build/Notchly.app: satisfies its Designated Requirement
 exit=0
-warnings (excluding missing CLT search paths): 0

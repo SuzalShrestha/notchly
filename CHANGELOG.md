@@ -6,10 +6,14 @@ All notable changes to Notchly. Versions follow [semantic versioning](https://se
 
 ### Added
 
+- **Drag Shelf** holds file references while you work. Shake during a file drag to open it.
+- **Allow Once** and **Deny** for Claude Code and Codex permission requests. Turn on this option in Agents settings and connect each agent.
+- New Pomodoro timers keep the 25-minute default after relaunch. Existing and custom values stay in place.
+
 - **Convert files in the Tray:** right-click a file › Convert to: images to PNG, JPEG, HEIC or PDF, videos to MP4 or
   M4A audio, documents (TXT, RTF, RTFD, DOCX, DOC, ODT) to plain text or PDF. The result appears in the Tray.
 - **Glass look** for the open notch (Settings › General, macOS 26 and later). The closed notch stays black.
-- A release copy that runs outside Applications offers to move itself there before it creates anything. It never
+- A release copy that runs outside Applications offers to move there once per version. It never
   replaces a newer copy and keeps the old one in the Trash when it replaces an older one.
 - Calendar: a Today button, "Now" and "in 10 min" labels on events, and a New Event button on a free day.
 - Widgets share one header and say what to do when they are empty, loading or failing.
@@ -18,7 +22,7 @@ All notable changes to Notchly. Versions follow [semantic versioning](https://se
   display, that display's closed notch shows nothing and hover does not open it. Shortcuts still open it.
 - **Swipe** down with two fingers on the closed notch to open it; swipe up on the top bar to close it.
 - **Sound output picker:** click the device name in the Volume widget to choose where sound plays.
-- **Right-click a Nook widget** to move it left or right, remove it, or add widgets.
+- **Edit Widgets** in the Nook. Drag widgets to reorder them, or use the menu. Select a widget from the gallery to add it.
 - The Music tab says when macOS does not let Notchly read Music or Spotify, and opens the Automation settings.
 - Empty Music tab: **Open Music** and **Open Spotify** buttons. Calendar widget: **Allow Calendar** button.
 - `scripts/sign-and-notarize.sh` and `docs/RELEASING.md`: Developer ID signing and notarization for the owner.

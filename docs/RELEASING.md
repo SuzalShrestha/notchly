@@ -4,6 +4,10 @@ This guide is for the owner. The steps that need an Apple account are marked **(
 
 ## 1. Check the build
 
+Complete the [candidate checks](ship/TEST_CASES.md) and review [open items](ship/FEATURE_MATRIX.md).
+Set both version fields in Info.plist and move the Unreleased notes to the new version before building.
+Keep the same source revision for verification, signing and publication.
+
 ```bash
 ./verify.sh                                # release build, self-tests, snapshots
 ./scripts/sign-and-notarize.sh --check     # tools and inputs; needs no credentials
@@ -32,11 +36,11 @@ and writes `Notchly.zip` and `Notchly.zip.sha256`.
 
 ## 4. Publish (owner)
 
-1. Set `CFBundleShortVersionString` and `CFBundleVersion` in `Info.plist`. Move the `Unreleased` part of
-   `CHANGELOG.md` under the new version.
-2. Tag `v<version>` and push the tag. CI builds, tests and publishes an **ad-hoc signed** zip.
-3. For a notarized release, replace that zip and its `.sha256` on the GitHub release with the files from step 3.
-   Keep the asset names: the updater looks for `Notchly.zip` and `Notchly.zip.sha256`.
+The current tag workflow publishes an ad-hoc build automatically. Pushing a version tag before the signed
+archive is ready can deliver an ad-hoc build to existing users. For a notarized release, first change the
+workflow to create a draft or sign and notarize in CI. Check the archive and checksum before making it public.
+Keep the names `Notchly.zip` and `Notchly.zip.sha256` for the updater. A provenance attestation for the
+ad-hoc archive does not apply to a replacement archive. Generate fresh provenance for the published file.
 
 ## Notes
 
@@ -46,7 +50,7 @@ and writes `Notchly.zip` and `Notchly.zip.sha256`.
   development copy: it never uses the user's data, even in /Applications. To use a self-built copy as your
   everyday app, build it with `NOTCHLY_RELEASE=1 ./make-app.sh`.
 - **Outside Applications.** A release copy started from Downloads, a disk image or a translocated path asks to
-  move to Applications before it creates anything. It never replaces a newer copy, puts an older one in the Trash
+  move to Applications once per version. It never replaces a newer copy, puts an older one in the Trash
   only after the user agrees, and leaves the original where it is. If the user chooses Not Now, it runs with the
   usual settings and keeps updates and launch at login off.
 - **Quarantine.** A downloaded app carries `com.apple.quarantine`, and a file copy keeps it, so a moved copy could be

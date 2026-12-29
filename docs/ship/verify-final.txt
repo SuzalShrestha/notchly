@@ -1,0 +1,81 @@
+Candidate 9a0bda7. ./verify.sh
+== new rule (PathLayout.resolve)
+PASS - open/Finder launch of a dev build, no environment
+PASS - dev bundle ID copied into /Applications
+PASS - default bundle ID in build/ (make-app.sh without NOTCHLY_BUNDLE_ID)
+PASS - unmarked build with the release ID copied into /Applications
+PASS - bare binary in .build (no bundle ID)
+PASS - NOTCHLY_HOME set (even on a marked release)
+PASS - --selftest inside the installed release
+PASS - --snapshot inside a build in build/
+PASS - marked release in /Applications (also: 1.3.0 user after an in-place update)
+PASS - marked release in ~/Applications
+PASS - marked release run from Downloads: real data, asks to move, no updates or login item
+PASS - marked release on App Translocation path
+PASS - marked release reached through a symlink into Downloads
+PASS - wrong marker value
+new rule (PathLayout.resolve): 0 of 14 cases fail
+
+== move to Applications (temporary folders only)
+PASS - no copy in Applications: offer move
+PASS - older copy: offer replace (needs consent)
+PASS - same version: open installed, no replace
+PASS - newer copy (1.10 > 1.4): never replace by default
+PASS - different bundle ID: do not touch
+PASS - unreadable bundle: do not touch
+PASS - move: copy placed, original left, no temp files
+PASS - existing copy without consent: refused, old copy untouched
+PASS - replace with consent: new in place, old in Trash
+PASS - different app at target: refused even with consent
+PASS - invalid signature: nothing placed, temp copy removed
+PASS - no write permission: refused, folder unchanged
+PASS - Trash fails: old copy kept, temp copy removed
+PASS - source is a symlink: the real bundle is copied, not the link
+PASS - no copy anywhere: /Applications
+PASS - copy only in ~/Applications: use it
+PASS - copy only in /Applications: use it
+PASS - copies in both: do not guess
+PASS - without clearQuarantine the copy keeps quarantine (copyItem keeps it)
+PASS - with consent: new copy has no quarantine, inside too
+PASS - the original keeps its quarantine
+PASS - bad signature: nothing cleared, nothing placed
+PASS - first move offer
+PASS - no second offer for this version
+PASS - a new version may offer again
+PASS - after the move the prompt does not come back
+move tests: 0 failures
+
+Build complete! (0.42 secs)
+build/Notchly.app: replacing existing signature
+built build/Notchly.app
+Build complete! (46.86 secs)
+sandbox_extension_consume failed: 1 (Operation not permitted)
+selftest ran: Notchly/Converter.swift
+converter remote-content test: ODT with an external image link converted to TXT and PDF
+converter remote-content test: 0 requests to 127.0.0.1:57662
+converter video test: mp4 (video: 1, audio: 1, seconds: 1.0), m4a (video: 0, audio: 1, seconds: 1.0), silent mp4 (video: 1, audio: 0, seconds: 1.0); silent-to-m4a, cancelled before and during export, and damaged failed cleanly
+selftest ran: Notchly/Approvals.swift
+approval test: allow and deny answered; hand back, agent moved on, timeout, no app, wrong word, invalid input, oversized input and setting off gave no output
+selftest ran: Notchly/Nook.swift
+paths: data /var/folders/y7/1nrm3svj709gg2mxv7972xwh0000gn/T/notchly-test-32302/Data | prefs /var/folders/y7/1nrm3svj709gg2mxv7972xwh0000gn/T/notchly-test-32302/Preferences/notchly | socket /var/folders/y7/1nrm3svj709gg2mxv7972xwh0000gn/T/notchly-test-32302/Data/agents.sock | hooks /var/folders/y7/1nrm3svj709gg2mxv7972xwh0000gn/T/notchly-test-32302 | update false | login false
+selftest ran: Notchly/NotchWindow.swift
+selftest ran: Notchly/DragShelf.swift
+selftest ran: Notchly/LoginItem.swift
+selftest checks: notch geometry, drag shelf shake, nook move, login item gate, text contrast
+selftest ran: Notchly/Media.swift
+selftest ran: Notchly/Tray.swift
+selftest ran: Notchly/Clipboard.swift
+selftest ran: Notchly/Calendar.swift
+selftest ran: Notchly/Weather.swift
+selftest ran: Notchly/Timer.swift
+selftest ran: Notchly/Todo.swift
+selftest ran: Notchly/Agents.swift
+selftest ran: Notchly/AIUsage.swift
+selftest ran: Notchly/Pulse.swift
+selftest ran: Notchly/Updates.swift
+selftest: ok
+selftest coverage: all 17 selfTest() definitions ran
+snapshot: done
+reel: 888 frames
+wrote pet-reel.mp4
+exit=0

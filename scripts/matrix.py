@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render docs/ship/feature-matrix.csv to docs/ship/FEATURE_MATRIX.md and print status counts.
 Status values: done; done-live-unverified (built and self-tested; a live check was not possible, see proof);
-blocked (exact external blocker in the proof column); waiting-owner (needs a privacy permission or a private API
+blocked (exact external blocker in the proof column); waiting-owner (needs an integration or scope decision
 the owner has not decided on); not-built (a NotchNook feature not built in this run); not-applicable."""
 import csv, collections, pathlib, sys
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -19,5 +19,8 @@ out = ["# Feature matrix", "",
        "NotchNook pages read 2026-12-28: getnotchnook.com, /changelog, /faq, /nook, /notch. Not opened or not loaded: /support, /windows/changelog (release notes did not load), Product Hunt and Setapp review pages (seen only in search results), Reddit (no thread found).", "",
        "| id | area | feature | source | before | work | status | proof |", "|---|---|---|---|---|---|---|---|"]
 out += ["| " + " | ".join(esc(r[k]) for k in ["id", "area", "feature", "source", "before", "work", "status", "proof"]) + " |" for r in rows]
+out += ["", "## Release scope", "",
+        "The owner selected [NotchNook](https://getnotchnook.com/) for feature comparison. Another [Notchly](https://github.com/Notchly/Notchly) advertises a macOS notch app. Its repository differs from SuzalShrestha/notchly. Ownership and trademark status remain unconfirmed. Check the name, product similarity, README measurement table, history and existing promotional media before distribution. See provenance.txt.",
+        "", "The rows describe function coverage. F20 counts local tokens only. Provider quotas need authenticated provider APIs. See TEST_CASES.md for the release checks and the independent review."]
 (root / "docs/ship/FEATURE_MATRIX.md").write_text("\n".join(out) + "\n")
 print(dict(counts), "total", len(rows))

@@ -216,3 +216,12 @@ note was Notchly's own measurement of macOS in this task and now says so. The il
 which is Notchly's own path. Replaced in this round: the 184 pt handle in Snapshot.swift and in the self-test, and
 the "generalSettings.handleSize = [184, 8]" comment in NotchModel.swift. README line 25 now says that earlier versions
 used measured values and that the current shape, motion, colours and spacing are Notchly's own.
+
+2026-12-29. Candidate badf0b3.
+Drag Shelf shares the shake-to-hold-files idea in https://getnotchnook.com/changelog.
+The detector, SwiftUI shelf, layout and text are original. Only the F33 source column names the reference feature.
+One legacy preference key remains for a one-time import of a disabled setting from development builds.
+The owner confirmed NotchNook as the reference. https://github.com/Notchly/Notchly also advertises a macOS notch app.
+This checkout tracks github.com/SuzalShrestha/notchly. A shared name and similar functions can confuse users.
+No trademark clearance was performed. Before release, check the name, similarity to NotchNook, the historic README
+measurement table, old commits and promotional media. No name change or history rewrite was made.

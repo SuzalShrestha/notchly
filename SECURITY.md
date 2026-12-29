@@ -13,6 +13,10 @@ Include the Notchly version, macOS version and steps to reproduce. You should ge
 
 - The agent bridge: the Unix socket at `~/Library/Application Support/Notchly/agents.sock` (mode 0600; connections
   from other users are refused) and the hook script that Notchly adds to `~/.claude/settings.json`.
+- Optional Claude Code and Codex permission hooks. The socket checks the peer user ID. It cannot verify the identity
+  of another process under that same account. Check the project, tool and full input. For sensitive actions or an
+  unexpected request, use Ask in Terminal and confirm the request in the original agent. A one-time decision
+  does not change future permissions. No response leaves the decision to the agent.
 - Clipboard history and its image files in `~/Library/Application Support/Notchly/clipboard`.
 - Network requests to Open-Meteo, LRCLIB, Spotify artwork and the GitHub releases API.
 

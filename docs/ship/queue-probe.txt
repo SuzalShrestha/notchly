@@ -1,0 +1,7 @@
+Read-only AppleScript dictionary probe. No Apple Events. No player launch.
+/System/Applications/Music.app/Contents/Resources/com.apple.Music.sdef
+queue or up next: []
+related terms: ['current playlist', 'current track', 'index', 'next track', 'shuffle enabled', 'shuffle mode']
+/Applications/Spotify.app/Contents/Resources/Spotify.sdef
+queue or up next: []
+related terms: ['current track', 'next track']

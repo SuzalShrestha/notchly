@@ -70,6 +70,18 @@ The welcome tour, the empty Agents tab and **Connect** on the Claude Code row in
 time, the old file is backed up as `settings.json.notchly-backup`. New Claude Code sessions then show up in the Agents tab.
 **Remove** takes them out again.
 
+### Approve a request
+
+Turn on **Answer permission requests in the notch** in Settings › Agents & AI Usage.
+Select **Connect** if shown. Restart the agent and review any hook trust prompt.
+The feature is off by default. Previously connected approval hooks resume when you turn it back on.
+
+Read the full command and input in the Agents tab before you select **Allow Once**.
+Use **Deny** to refuse or **Ask in Terminal** to return control to the agent.
+No decision is sent if the app is closed, the input is invalid or too long, or the hook times out.
+The agent then applies its normal permission rules. The hook waits up to 90 seconds for Claude Code and 30 seconds for Codex.
+Tool input can contain secrets. Avoid sharing the notch on screen while you review it.
+
 ### Connect other agents
 
 Settings › Agents & AI Usage has one row for each agent. **Connect** adds the same script to that agent's hook file and
@@ -125,7 +137,7 @@ defaults delete com.sujal.notchly
 - **Nothing appears at the top of the screen.** Check Settings › General › Displays. On a screen without a notch the
   resting notch is a thin handle; point at the top center to open it.
 - **Notchly asks to move to Applications.** A downloaded copy that runs from Downloads or a disk image uses your normal
-  settings, but cannot update itself or open at login until it is in Applications (or ~/Applications). Choose
+  settings, but cannot update itself or open at login until it is in Applications (or ~/Applications). The offer appears once per version. Choose
   **Move to Applications**, or drag it there in Finder.
 - **Settings or history are missing.** A copy you built yourself without `NOTCHLY_RELEASE=1` is a development copy and
   keeps separate data in `~/Library/Application Support/NotchlyDev`. Use the release from GitHub, or build with
@@ -191,7 +203,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code layout and guidelines, and [
 |---|---|---|
 | Notch shell: hover open, click open, swipe, Esc, haptics, multi-display, notchless handle, hide in full screen | yes | |
 | Navigation dock (compact / icons / dots) + ⌃⌘1–7 | yes | |
-| Nook widget grid + reorder | yes | right-click a widget to move or remove it; no drag-in-place edit mode |
+| Nook widget grid + reorder | yes | right-click a widget and choose Edit Widgets to drag, remove or add widgets |
 | Widgets: media, calendar, weather, timer, to-dos, activity, AI usage, pulse, clipboard, notes, tray, volume, shortcuts, mirror, quick apps | yes (15/15) | |
 | Music tab: artwork, scrubber, transport, synced lyrics (LRCLIB), output picker | yes | Spotify + Apple Music via AppleScript; no system-wide MediaRemote source, no queue, no app volume mixer |
 | Media live activity + visualizer | yes | bars are simulated, not an audio tap |
@@ -202,11 +214,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the code layout and guidelines, and [
 | Weather (Open-Meteo) | yes | no air quality |
 | Timers / Pomodoro + live activities | yes | no focus music, no rain ambience |
 | Prompter: auto-scroll, speed, countdown, scripts | yes | no voice-follow mode |
-| Agents: hook bridge for Claude Code, Grok, Antigravity, Codex, Gemini CLI, Droid (unix socket), sessions, plan checklist, plain-language steps, alert activity, roaming mascots per agent | yes | hooks install only on a button press (tour, empty Agents tab, Settings); no approve/answer from the notch; Codex, Gemini CLI and Droid hooks not tested with real sessions; mascots are click-through |
+| Agents: hook bridge for Claude Code, Grok, Antigravity, Codex, Gemini CLI, Droid (unix socket), sessions, plan checklist, plain-language steps, alert activity, roaming mascots per agent | yes | hooks install only on a button press (tour, empty Agents tab, Settings); optional one-time permission decisions for Claude Code and Codex; Codex, Gemini CLI and Droid hooks not tested with real sessions; mascots are click-through |
 | AI usage (local token scan of Claude Code + Codex logs) | yes | no provider quota APIs, no USD cost |
 | Battery live activity | yes | |
 | Glass look (open notch) | yes | macOS 26 and later |
-| Pocket, Terminal, Lock-screen widgets, Messages, Downloads, Video downloader, Bluetooth/AirPods, per-app volume, any Now Playing app | no | see docs/ship/FEATURE_MATRIX.md: some wait for an owner decision on permissions or private APIs |
+| Drag Shelf | yes | Shake while dragging files. Drop them on the shelf, then drag them out or choose To Tray. |
+| Terminal, Lock-screen widgets, Messages, Downloads, Video downloader, Bluetooth/AirPods, per-app volume, any Now Playing app | no | see docs/ship/FEATURE_MATRIX.md: some wait for an owner decision on permissions or private APIs |
 | Automatic updates | yes | GitHub releases only; HTTPS + published SHA-256, no separate publisher signature |
 
 ## License
