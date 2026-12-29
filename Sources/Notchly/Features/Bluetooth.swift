@@ -1,3 +1,4 @@
+import CoreBluetooth
 import SwiftUI
 
 /// AirPods and other Bluetooth devices: a live activity when one connects, with its battery levels when macOS reports
@@ -51,6 +52,7 @@ struct BluetoothDevice: Equatable {
 final class BluetoothMonitor {
     static let shared = BluetoothMonitor()
     private(set) var enabled = false
+    private(set) var issue: String?
     private var generation = 0
     private(set) var connected: [BluetoothDevice] = []
     @ObservationIgnored private var timer: Timer?
@@ -58,15 +60,17 @@ final class BluetoothMonitor {
 
     /// Starts or stops polling to match the setting.
     func update(_ on: Bool) {
-        guard on != enabled, !on || AppPaths.layout.isRelease else { return }
+        guard !on || AppPaths.layout.isRelease else { return }
+        issue = nil
+        guard on != enabled else { return }
         enabled = on
         generation += 1
         if enabled, timer == nil {
             first = true
-            poll()
             let t = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in MainActor.assumeIsolated { BluetoothMonitor.shared.poll() } }
             t.tolerance = 5
             timer = t
+            poll()
         } else if !enabled {
             timer?.invalidate(); timer = nil
             connected = []
@@ -76,6 +80,11 @@ final class BluetoothMonitor {
 
     private func poll() {
         guard enabled else { return }
+        guard CBManager.authorization != .denied, CBManager.authorization != .restricted else {
+            update(false)
+            issue = "Check Bluetooth access in Privacy & Security."
+            return
+        }
         let ticket = generation
         DispatchQueue.global(qos: .utility).async {
             let p = Process(), pipe = Pipe()

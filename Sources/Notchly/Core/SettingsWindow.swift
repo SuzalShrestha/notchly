@@ -352,19 +352,30 @@ enum NotchUtility { case messages, mixer }
 /// Deliberately session-only. There is no startup restoration of a sensitive permission.
 private struct OptionalAccessCard: View {
     var body: some View {
-        SettingsCard(title: "Optional access · until you quit") {
+        SettingsCard(title: "Optional access") {
             if !AppPaths.layout.isRelease { Text("Available in release builds only.").font(.caption) }
-            option("AirPods and Bluetooth", "Bluetooth access shows new connections and reported battery levels.", BluetoothMonitor.shared.enabled, BluetoothMonitor.shared.update)
-            option("Downloads", Downloads.shared.issue ?? "Files & Folders access reads names and sizes in ~/Downloads to estimate progress.", Downloads.shared.enabled, Downloads.shared.update)
-            option("App volume", Mixer.shared.issue ?? "Audio Capture is requested on the first adjustment. Use the sliders button in the notch. Requires macOS 14.2 and an output-only device.", Mixer.shared.enabled, Mixer.shared.update)
-            option("Messages", MessagesStore.shared.issue ?? "Full Disk Access reads recent chats. Sending replies needs Messages Automation. Open the speech bubble in the notch.", MessagesStore.shared.enabled, MessagesStore.shared.update)
-            option("Replace volume HUD", VolumeKeys.shared.issue ?? "Accessibility lets Notchly handle volume keys. Brightness and unsupported outputs keep system controls.", VolumeKeys.shared.enabled, VolumeKeys.shared.update)
+            option("AirPods and Bluetooth", BluetoothMonitor.shared.issue ?? "Bluetooth access shows new connections and reported battery levels.", \.bluetooth, BluetoothMonitor.shared.update)
+            option("Downloads", Downloads.shared.issue ?? "Files & Folders access reads names and sizes in ~/Downloads to estimate progress.", \.downloads, Downloads.shared.update)
+            option("App volume", Mixer.shared.issue ?? "Audio Capture is requested on the first adjustment. Use the sliders button in the notch. Requires macOS 14.2 and an output-only device.", \.mixer, Mixer.shared.update)
+            option("Messages", MessagesStore.shared.issue ?? "Full Disk Access reads recent chats. Sending replies needs Messages Automation. Open the speech bubble in the notch.", \.messages, MessagesStore.shared.update)
+            option("Replace volume HUD", VolumeKeys.shared.issue ?? "Accessibility lets Notchly handle volume keys. Brightness and unsupported outputs keep system controls.", \.volume, VolumeKeys.shared.update)
+            if [BluetoothMonitor.shared.issue, Downloads.shared.issue, Mixer.shared.issue,
+                MessagesStore.shared.issue, VolumeKeys.shared.issue].contains(where: { $0 != nil }) {
+                HStack {
+                    Link("Open Privacy & Security", destination: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy")!)
+                    Text("After allowing access, turn the switch off and on.").font(.caption)
+                }
+            }
         }
     }
 
-    private func option(_ name: String, _ detail: String, _ value: Bool, _ action: @escaping (Bool) -> Void) -> some View {
+    private func option(_ name: String, _ detail: String, _ key: WritableKeyPath<OptionalAccess, Bool>, _ action: @escaping (Bool) -> Void) -> some View {
         SettingsRow(title: name, subtitle: detail) {
-            Toggle(name, isOn: Binding(get: { value }, set: action)).labelsHidden().toggleStyle(.switch)
+            Toggle(name, isOn: Binding(get: { OptionalAccess.preferences.value[keyPath: key] }, set: { on in
+                guard AppPaths.layout.isRelease else { return }
+                OptionalAccess.preferences.value[keyPath: key] = on
+                action(on)
+            })).labelsHidden().toggleStyle(.switch)
                 .accessibilityLabel(name).disabled(!AppPaths.layout.isRelease)
         }
     }

@@ -10,6 +10,7 @@ enum Features {
         ClipboardFeature.start()
         CalendarFeature.start()
         AgentsFeature.start()
+        OptionalAccess.preferences.value.restore()
     }
 
     /// `Notchly --selftest`: runs each feature's assert-based checks, then exits.
@@ -45,6 +46,7 @@ enum Features {
         }
         precondition(ran == ["notch geometry", "drag shelf shake", "nook move", "login item gate", "text contrast"], "\(ran)")
         print("selftest checks: " + ran.joined(separator: ", "))
+        OptionalAccess.selfTest()
         BluetoothMonitor.selfTest()
         Downloads.selfTest()
         MessagesStore.selfTest()
