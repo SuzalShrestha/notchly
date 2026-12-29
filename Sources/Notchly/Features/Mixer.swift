@@ -57,16 +57,18 @@ private final class MixRoute {
         return status == noErr ? value : initial
     }
 
-    static func channels(keeping routed: Set<AudioObjectID>) -> [MixChannel] {
+    static func channels(keeping routed: [MixChannel]) -> [MixChannel]? {
         var a = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyProcessObjectList, mScope: kAudioObjectPropertyScopeGlobal, mElement: 0)
         var bytes: UInt32 = 0
         let system = AudioObjectID(kAudioObjectSystemObject)
-        guard AudioObjectGetPropertyDataSize(system,&a,0,nil,&bytes) == noErr, bytes > 0 else { return [] }
+        guard AudioObjectGetPropertyDataSize(system,&a,0,nil,&bytes) == noErr else { return nil }
+        guard bytes > 0 else { return [] }
         var ids = [AudioObjectID](repeating: 0, count: Int(bytes)/4)
-        guard AudioObjectGetPropertyData(system,&a,0,nil,&bytes,&ids) == noErr else { return [] }
-        return ids.compactMap { id in
+        guard AudioObjectGetPropertyData(system,&a,0,nil,&bytes,&ids) == noErr else { return nil }
+        return ids.prefix(Int(bytes)/4).compactMap { id in
+            if let existing = routed.first(where: { $0.id == id }) { return existing }
             let pid = read(id,kAudioProcessPropertyPID,pid_t(0))
-            guard pid > 0, pid != getpid(), routed.contains(id) || read(id,kAudioProcessPropertyIsRunningOutput,UInt32(0)) != 0,
+            guard pid > 0, pid != getpid(), read(id,kAudioProcessPropertyIsRunningOutput,UInt32(0)) != 0,
                   let name = NSRunningApplication(processIdentifier: pid)?.localizedName else { return nil }
             return MixChannel(id:id,name:name)
         }.sorted { $0.name < $1.name }
@@ -93,11 +95,13 @@ final class Mixer {
             MainActor.assumeIsolated { Mixer.shared.refresh() }
         }
     }
-    static func merge(_ old: [MixChannel], _ fresh: [MixChannel]) -> [MixChannel] {
-        fresh.map { item in old.first { $0.id == item.id && $0.name == item.name } ?? item }
+    static func merge(_ old: [MixChannel], _ fresh: [MixChannel]?) -> [MixChannel] {
+        // A failed property read is not evidence that all players have stopped.
+        guard let fresh else { return old }
+        return fresh.map { item in old.first { $0.id == item.id && $0.name == item.name } ?? item }
     }
     func outputChanged() {
-        guard enabled else { return }
+        guard enabled, output != VolumeService.shared.currentOutput else { return }
         routes.removeAll()
         channels = []
         refresh()
@@ -106,7 +110,7 @@ final class Mixer {
         guard enabled, #available(macOS 14.2, *) else { return }
         let current = VolumeService.shared.currentOutput
         if current != output { output = current; routes.removeAll(); channels = [] }
-        channels = Self.merge(channels, MixRoute.channels(keeping: Set(routes.keys)))
+        channels = Self.merge(channels, MixRoute.channels(keeping: channels.filter { routes[$0.id] != nil }))
         routes = routes.filter { pair in channels.contains { $0.id == pair.key && $0.gain < 1 } }
     }
     func change(_ id: AudioObjectID, _ value: Float) {
@@ -131,6 +135,7 @@ final class Mixer {
         precondition(!shared.enabled && shared.routes.isEmpty)
         let song = MixChannel(id:1,name:"Music",gain:0.2)
         precondition(merge([song],[MixChannel(id:1,name:"Music")]) == [song])
+        precondition(merge([song],nil) == [song])
         precondition(merge([song],[]).isEmpty && merge([song],[MixChannel(id:1,name:"Other")])[0].gain == 1)
         precondition(MixChannel.clamp(-1) == 0 && MixChannel.clamp(.nan) == 1 && MixChannel.clamp(3) == 1)
     }
