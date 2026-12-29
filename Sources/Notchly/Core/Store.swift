@@ -157,10 +157,10 @@ enum Settings {
 /// A closed-notch activity: content on each side of the camera housing.
 struct LiveActivity: Identifiable {
     enum Kind: String, CaseIterable, Codable {
-        case hud, media, timerRunning, timerExpired, agentWorking, agentAlert, batteryVisualizer, fileDownloading, tray, calendar
+        case hud, media, timerRunning, timerExpired, agentWorking, agentAlert, batteryVisualizer, fileDownloading, tray, calendar, bluetooth
         var title: String {
             switch self {
-            case .hud: "Volume & brightness HUD"
+            case .hud: "Volume HUD"
             case .media: "Now playing"
             case .timerRunning: "Running timer"
             case .timerExpired: "Timer finished"
@@ -170,6 +170,7 @@ struct LiveActivity: Identifiable {
             case .fileDownloading: "Downloads"
             case .tray: "Tray files"
             case .calendar: "Upcoming event"
+            case .bluetooth: "AirPods and Bluetooth"
             }
         }
     }
@@ -208,7 +209,7 @@ final class LiveActivityCenter {
 
     /// Show or replace an activity; with `duration` it removes itself afterwards.
     func show(_ activity: LiveActivity, duration: TimeInterval? = nil) {
-        withAnimation(Motion.snappy) { activities[activity.kind] = activity }
+        withAnimation(Motion.respecting(Motion.snappy)) { activities[activity.kind] = activity }
         expiry[activity.kind]?.cancel()
         guard let duration else { return }
         expiry[activity.kind] = Task { [weak self] in
@@ -220,6 +221,6 @@ final class LiveActivityCenter {
 
     func remove(_ kind: LiveActivity.Kind) {
         expiry[kind]?.cancel()
-        withAnimation(Motion.snappy) { _ = activities.removeValue(forKey: kind) }
+        withAnimation(Motion.respecting(Motion.snappy)) { _ = activities.removeValue(forKey: kind) }
     }
 }

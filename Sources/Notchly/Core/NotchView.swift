@@ -60,7 +60,11 @@ private struct OpenNotchContent: View {
         VStack(spacing: 0) {
             TopBar(model: model)
                 .frame(height: model.topBarHeight)
-            ModeContent(mode: model.mode)
+            Group {
+                if model.utility == .messages && MessagesStore.shared.enabled { MessagesPanel() }
+                else if model.utility == .mixer && Mixer.shared.enabled { MixerPanel() }
+                else { ModeContent(mode: model.mode) }
+            }
                 .frame(width: model.shapeSize.width - pad * 2, height: model.mode.contentSize.height)
                 .padding(pad)
                 .id(model.mode)
@@ -73,11 +77,19 @@ private struct OpenNotchContent: View {
 
 private struct TopBar: View {
     let model: NotchModel
+    private func utilityButton(_ panel: NotchUtility, _ icon: String, _ label: String) -> some View {
+        let open = model.utility == panel
+        return RoundButton(symbol: open ? "xmark" : icon, size: 24, label: open ? "Close " + label : label) {
+            model.utility = open ? nil : panel
+        }
+    }
     var body: some View {
         HStack(spacing: 8) {
             NavigationDock(model: model)
             Spacer(minLength: model.hasPhysicalNotch ? model.notchSize.width + 16 : 16)
-            if model.mode == .nook, !model.editingWidgets {
+            if MessagesStore.shared.enabled { utilityButton(.messages, "message.fill", "Messages") }
+            if Mixer.shared.enabled { utilityButton(.mixer, "slider.vertical.3", "App volume") }
+            if model.utility == nil, model.mode == .nook, !model.editingWidgets {
                 RoundButton(symbol: "slider.horizontal.3", size: 24, label: "Edit widgets") {
                     withAnimation(Motion.snappy) { model.editingWidgets = true }
                 }

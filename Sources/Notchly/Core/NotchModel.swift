@@ -62,6 +62,7 @@ final class NotchModel {
     var hasPhysicalNotch: Bool
     var isOpen = false
     var editingWidgets = false
+    var utility: NotchUtility?
     var mode: NotchMode = .nook
     var hovering = false
     var isDraggingFiles = false
@@ -130,6 +131,7 @@ final class NotchModel {
     }
 
     private func aim(at target: NotchMode) {
+        utility = nil
         if target != .nook { editingWidgets = false }
         let all = NotchMode.allCases
         movesForward = (all.firstIndex(of: target) ?? 0) >= (all.firstIndex(of: mode) ?? 0)
@@ -140,6 +142,7 @@ final class NotchModel {
         keyboardPinned = false
         onClose?()
         withAnimation(Motion.close(speed: Settings.general.value.notchOpenSpeed.multiplier)) {
+            utility = nil
             editingWidgets = false
             isOpen = false
             isDraggingFiles = false

@@ -5,6 +5,7 @@ let package = Package(
     name: "Notchly",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "Notchly", path: "Sources/Notchly"),
+        .target(name: "MixIO"),
+        .executableTarget(name: "Notchly", dependencies: ["MixIO"], path: "Sources/Notchly"),
     ]
 )

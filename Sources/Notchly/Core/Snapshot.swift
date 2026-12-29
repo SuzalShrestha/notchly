@@ -54,6 +54,17 @@ enum Snapshot {
         render("closed-activity", closed)
         LiveActivityCenter.shared.remove(.batteryVisualizer)
 
+        let center = LiveActivityCenter.shared
+        center.show(BluetoothMonitor.activity(BluetoothDevice(name: "AirPods", kind: "Headphones", batteries: [("Left", 74)])))
+        render("closed-bluetooth", closed)
+        center.remove(.bluetooth)
+        center.show(Downloads.activity([3_000_000, 1_500_000]))
+        render("closed-downloads", closed)
+        center.remove(.fileDownloading)
+        VolumeService.shared.showLevel()
+        render("closed-volume", closed)
+        center.remove(.hud)
+
         // The open notch in the Glass look (macOS 26).
         if NotchLook.glassAvailable {
             Settings.general.value.openLook = .glass
@@ -82,6 +93,13 @@ enum Snapshot {
             try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("\(name).png"))
             print("wrote", name)
         }
+        hosted("app-mixer", size: CGSize(width: 712, height: 184), view: AnyView(MixerPanel(preview: [
+            MixChannel(id: 1, name: "Music", gain: 0.64), MixChannel(id: 2, name: "Safari", gain: 0.35),
+            MixChannel(id: 3, name: "Podcasts", gain: 1)])))
+        hosted("messages", size: CGSize(width: 712, height: 184), view: AnyView(MessagesPanel(preview: [
+            ChatLine(id: 1, chat: "a", name: "Alex", text: "See you at six!", mine: false),
+            ChatLine(id: 2, chat: "a", name: "Alex", text: "Meet at the gallery?", mine: true),
+            ChatLine(id: 3, chat: "b", name: "Studio", text: "Hello", mine: false)])))
         hosted("drag-shelf-empty")
         DragShelfStore.shared.add([URL(fileURLWithPath: "/System/Applications/Notes.app"), URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")])
         hosted("drag-shelf-files")

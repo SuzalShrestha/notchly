@@ -257,12 +257,13 @@ private struct LiveActivitiesPane: View {
                     Toggle("", isOn: s.binding(\.enabled)).labelsHidden().toggleStyle(.switch)
                 }
                 Divider()
-                SettingsRow(title: "Replace volume & brightness HUD") {
+                SettingsRow(title: "Show volume in notch") {
                     Toggle("", isOn: s.binding(\.showHUDReplacement)).labelsHidden().toggleStyle(.switch)
                 }
             }
+            OptionalAccessCard()
             SettingsCard(title: "Activities") {
-                ForEach(LiveActivity.Kind.allCases.filter { $0 != .hud }, id: \.self) { kind in
+                ForEach(LiveActivity.Kind.allCases.filter { ![.hud, .bluetooth, .fileDownloading].contains($0) }, id: \.self) { kind in
                     SettingsRow(title: kind.title) {
                         Toggle("", isOn: Binding(
                             get: { !s.value.disabledKinds.contains(kind) },
@@ -342,6 +343,29 @@ private struct AboutPane: View {
                 Text("Clipboard history, tray, notes, to-dos, timers and scripts are stored here. Settings live in the app's preferences. Nothing is uploaded.")
                     .font(.caption).foregroundStyle(.secondary).padding(.vertical, 6)
             }
+        }
+    }
+}
+
+enum NotchUtility { case messages, mixer }
+
+/// Deliberately session-only. There is no startup restoration of a sensitive permission.
+private struct OptionalAccessCard: View {
+    var body: some View {
+        SettingsCard(title: "Optional access · until you quit") {
+            if !AppPaths.layout.isRelease { Text("Available in release builds only.").font(.caption) }
+            option("AirPods and Bluetooth", "Bluetooth access shows new connections and reported battery levels.", BluetoothMonitor.shared.enabled, BluetoothMonitor.shared.update)
+            option("Downloads", Downloads.shared.issue ?? "Files & Folders access reads names and sizes in ~/Downloads to estimate progress.", Downloads.shared.enabled, Downloads.shared.update)
+            option("App volume", Mixer.shared.issue ?? "Audio Capture is requested on the first adjustment. Use the sliders button in the notch. Requires macOS 14.2 and an output-only device.", Mixer.shared.enabled, Mixer.shared.update)
+            option("Messages", MessagesStore.shared.issue ?? "Full Disk Access reads recent chats. Sending replies needs Messages Automation. Open the speech bubble in the notch.", MessagesStore.shared.enabled, MessagesStore.shared.update)
+            option("Replace volume HUD", VolumeKeys.shared.issue ?? "Accessibility lets Notchly handle volume keys. Brightness and unsupported outputs keep system controls.", VolumeKeys.shared.enabled, VolumeKeys.shared.update)
+        }
+    }
+
+    private func option(_ name: String, _ detail: String, _ value: Bool, _ action: @escaping (Bool) -> Void) -> some View {
+        SettingsRow(title: name, subtitle: detail) {
+            Toggle(name, isOn: Binding(get: { value }, set: action)).labelsHidden().toggleStyle(.switch)
+                .accessibilityLabel(name).disabled(!AppPaths.layout.isRelease)
         }
     }
 }

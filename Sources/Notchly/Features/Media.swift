@@ -264,8 +264,7 @@ final class MediaService {
         } else if t.source == .appleMusic {
             // Raw bytes straight from the Apple Event descriptor; no temp file needed.
             Self.queue.async {
-                if s == .systemWide { RemotePlayer.control(command); return }
-        let src = "if application \"Music\" is running then tell application \"Music\" to return raw data of artwork 1 of current track"
+                let src = "if application \"Music\" is running then tell application \"Music\" to return raw data of artwork 1 of current track"
                 var err: NSDictionary?
                 let data = NSAppleScript(source: src)?.executeAndReturnError(&err).data
                 set(err == nil ? data.flatMap { UntrustedImage.thumbnail($0) } : nil)
@@ -752,7 +751,24 @@ final class VolumeService {
         guard v != volume || m != isMuted else { return }
         volume = v; isMuted = m
         guard showHUD, Date() > ownChangeUntil else { return }
-        // ponytail: shown next to the system volume OSD, not instead of it (replacing it would mean intercepting the media keys).
+        showLevel()
+    }
+
+    func adjustKey(_ key: Int) -> Bool {
+        refresh(showHUD: false)
+        if key == 7 {
+            guard Self.set(deviceID, kAudioDevicePropertyMute, UInt32(isMuted ? 0 : 1)) else { return false }
+        } else {
+            guard let current = Self.get(deviceID, kAudioHardwareServiceDeviceProperty_VirtualMainVolume, Float32(0)),
+                  Self.set(deviceID, kAudioHardwareServiceDeviceProperty_VirtualMainVolume, min(1,max(0,current + (key == 0 ? 0.0625 : -0.0625)))) else { return false }
+            if isMuted { _ = Self.set(deviceID, kAudioDevicePropertyMute, UInt32(0)) }
+        }
+        refresh(showHUD: false)
+        showLevel()
+        return true
+    }
+
+    func showLevel() {
         LiveActivityCenter.shared.show(LiveActivity(kind: .hud, priority: 100, leadingWidth: 24, trailingWidth: 44,
                                                     leading: AnyView(VolumeHUDIcon()), trailing: AnyView(VolumeHUDLevel())),
                                        duration: 1.5)
@@ -812,19 +828,19 @@ final class VolumeService {
         return err == noErr ? v : nil
     }
 
-    private static func set<T>(_ id: AudioObjectID, _ sel: AudioObjectPropertySelector, _ value: T,
-                               scope: AudioObjectPropertyScope = kAudioDevicePropertyScopeOutput) {
-        guard id != kAudioObjectUnknown else { return }
+    @discardableResult private static func set<T>(_ id: AudioObjectID, _ sel: AudioObjectPropertySelector, _ value: T,
+                               scope: AudioObjectPropertyScope = kAudioDevicePropertyScopeOutput) -> Bool {
+        guard id != kAudioObjectUnknown else { return false }
         var a = address(sel, scope: scope)
         var v = value
-        _ = withUnsafePointer(to: &v) { AudioObjectSetPropertyData(id, &a, 0, nil, UInt32(MemoryLayout<T>.size), $0) }
+        return withUnsafePointer(to: &v) { AudioObjectSetPropertyData(id, &a, 0, nil, UInt32(MemoryLayout<T>.size), $0) } == noErr
     }
 }
 
 private struct VolumeHUDIcon: View {
     var body: some View {
         Image(systemName: VolumeService.shared.symbol).font(.system(size: 12, weight: .bold)).foregroundStyle(.white)
-            .contentTransition(.symbolEffect(.replace))
+            .contentTransition(Motion.reduceMotion ? .identity : .symbolEffect(.replace))
     }
 }
 
@@ -836,7 +852,7 @@ private struct VolumeHUDLevel: View {
             Capsule().fill(.white).frame(width: 40 * CGFloat(v.isMuted ? 0 : v.volume))
         }
         .frame(width: 40, height: 5)
-        .animation(Motion.snappy, value: v.volume)
+        .animation(Motion.respecting(Motion.snappy), value: v.volume)
     }
 }
 
@@ -915,7 +931,7 @@ struct MusicPane: View {
                 }
             }
             SettingsCard(title: "Volume") {
-                SettingsRow(title: "Replace volume HUD", subtitle: "Show volume changes in the notch.") {
+                SettingsRow(title: "Show volume in notch", subtitle: "Show volume changes in the notch.") {
                     Toggle("", isOn: live.binding(\.showHUDReplacement)).labelsHidden()
                 }
                 SettingsRow(title: "Show output device in widget") {
