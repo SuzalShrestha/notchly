@@ -318,8 +318,9 @@ struct TrayPane: View {
 }
 
 extension View {
-    /// SwiftUI exposes drag operation masks from macOS 26 onward.
+    /// SwiftUI exposes drag operation masks from macOS 26 onward (Swift 6.2 / macOS 26 SDK).
     @ViewBuilder func copyOnlyFileDrag() -> some View {
+        #if compiler(>=6.2)
         if #available(macOS 26, *) {
             dragConfiguration(.init(
                 operationsWithinApp: .init(allowCopy: true, allowMove: false, allowDelete: false),
@@ -327,5 +328,8 @@ extension View {
         } else {
             self
         }
+        #else
+        self
+        #endif
     }
 }

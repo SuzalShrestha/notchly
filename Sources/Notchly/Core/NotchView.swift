@@ -190,6 +190,7 @@ private struct NotchBody: View {
     let shape: NotchShape
     let isOpen: Bool
     var body: some View {
+        #if compiler(>=6.2)
         if isOpen, Settings.general.value.openLook == .glass, #available(macOS 26, *) {
             // A dark tint keeps white text readable on light wallpapers; the top stays black where it meets the housing.
             shape.fill(.clear)
@@ -201,5 +202,8 @@ private struct NotchBody: View {
         } else {
             shape.fill(Theme.panel)
         }
+        #else
+        shape.fill(Theme.panel)
+        #endif
     }
 }

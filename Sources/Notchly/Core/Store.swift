@@ -143,8 +143,13 @@ struct GeneralSettings: Codable, Equatable {
 enum NotchLook: String, Codable, CaseIterable {
     case black, glass
     var title: String { self == .black ? "Black" : "Glass" }
-    /// Glass needs macOS 26 (SwiftUI glassEffect).
-    static var glassAvailable: Bool { if #available(macOS 26, *) { true } else { false } }
+    /// Glass needs macOS 26 (SwiftUI glassEffect, Swift 6.2 / macOS 26 SDK).
+    static var glassAvailable: Bool {
+        #if compiler(>=6.2)
+        if #available(macOS 26, *) { return true }
+        #endif
+        return false
+    }
 }
 
 @MainActor
