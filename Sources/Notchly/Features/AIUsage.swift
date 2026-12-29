@@ -103,6 +103,7 @@ enum AIUsageScanner {
     }
 
     static func selfTest() {
+        selfTestRan()
         let now = iso.date(from: "2026-10-31T15:00:00.000Z")!
         let claude = """
         {"type":"assistant","timestamp":"2026-10-31T11:32:53.152Z","message":{"id":"m1","usage":{"input_tokens":2,"output_tokens":453,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000}}}

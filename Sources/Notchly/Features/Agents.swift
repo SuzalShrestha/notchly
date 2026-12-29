@@ -989,6 +989,7 @@ enum AgentsFeature {
     }
 
     static func selfTest() {
+        selfTestRan()
         func ev(_ s: String, line: Int = #line) -> HookEvent {
             guard let e = HookEvent(json: Data(s.utf8)) else { fatalError("line \(line): payload not parsed: \(s)") }
             return e

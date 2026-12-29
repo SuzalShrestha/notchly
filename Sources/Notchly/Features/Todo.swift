@@ -107,6 +107,7 @@ final class TodoStore {
     }
 
     static func selfTest() {
+        selfTestRan()
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC")!
         cal.firstWeekday = 1

@@ -224,6 +224,7 @@ enum CalendarFeature {
     }
 
     static func selfTest() {
+        selfTestRan()
         let tm = Date(timeIntervalSince1970: 1_800_000_000)
         func m(_ a: Double, _ b: Double, allDay: Bool = false) -> Meeting {
             Meeting(id: "t", title: "t", start: tm.addingTimeInterval(a), end: tm.addingTimeInterval(b), isAllDay: allDay, color: .blue)

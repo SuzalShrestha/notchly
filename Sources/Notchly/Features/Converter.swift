@@ -159,6 +159,7 @@ enum FileConverter {
     /// Image and text conversions in a temporary folder (video needs a real movie file, so it is not covered here).
     @MainActor
     static func selfTest() async {
+        selfTestRan()
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("notchly-convert-\(getpid())")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }

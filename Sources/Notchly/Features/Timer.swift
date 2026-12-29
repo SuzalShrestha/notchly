@@ -131,6 +131,7 @@ final class TimerStore {
     }
 
     static func selfTest() {
+        selfTestRan()
         let t0 = Date(timeIntervalSince1970: 1_000_000)
         var e = TimerEntry(label: "Focus", totalSeconds: 300, remainingSeconds: 300, startedAt: t0, expiresAt: t0.addingTimeInterval(300))
         precondition(e.remaining(at: t0.addingTimeInterval(210)) == 90)

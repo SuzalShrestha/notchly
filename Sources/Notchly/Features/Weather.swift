@@ -220,6 +220,7 @@ final class WeatherStore: NSObject, CLLocationManagerDelegate {
     }
 
     static func selfTest() {
+        selfTestRan()
         let wmo: [Int: (WeatherCondition, String)] = [
             0: (.clear, "sun.max.fill"), 1: (.mostlyClear, "sun.min.fill"), 2: (.partlyCloudy, "cloud.sun.fill"), 3: (.cloudy, "cloud.fill"),
             45: (.fog, "cloud.fog.fill"), 48: (.fog, "cloud.fog.fill"), 53: (.drizzle, "cloud.drizzle.fill"), 56: (.freezingRain, "cloud.sleet.fill"),

@@ -121,6 +121,7 @@ enum NotchGeometry {
     }
 
     static func selfTest() {
+        selfTestRan()
         let shape = CGRect(x: 800, y: 1100, width: 200, height: 32)   // top edge at y = 1132
         let closed = hoverZone(shape: shape, isOpen: false, physicalNotch: true)
         precondition(closed.contains(CGPoint(x: 900, y: 1132)) && closed.contains(CGPoint(x: 793, y: 1110)))

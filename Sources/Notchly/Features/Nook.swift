@@ -14,6 +14,7 @@ enum Features {
 
     /// `Notchly --selftest`: runs each feature's assert-based checks, then exits.
     static func selfTest() {
+        selfTestRan()
         // A test run must never read or write the installed app's data, preferences or agent hook files.
         let sandbox = AppPaths.sandbox?.path ?? "/nonexistent"
         precondition(DataFile.folder.path.hasPrefix(sandbox) && AppPaths.home.path == sandbox && AppPaths.defaults != .standard)
@@ -55,6 +56,9 @@ enum Features {
         print("selftest: ok")
     }
 }
+
+/// First line of every `selfTest()`: verify.sh checks that each definition in Sources printed this line.
+func selfTestRan(_ file: String = #fileID) { print("selftest ran: \(file)") }
 
 enum NookWidget: String, Codable, CaseIterable, Identifiable {
     case media, calendar, weather, timer, todoList, activity, aiUsage, pulse, clipboard, notes, tray, volume, shortcuts, mirror, quickApps

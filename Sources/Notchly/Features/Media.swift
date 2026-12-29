@@ -41,6 +41,7 @@ enum MediaFeature {
     }
 
     static func selfTest() {
+        selfTestRan()
         let lrc = """
         [ar:Someone]
         [ti:Song]

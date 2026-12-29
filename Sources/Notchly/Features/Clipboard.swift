@@ -325,6 +325,7 @@ enum ClipboardFeature {
     static func start() { ClipboardStore.shared.start() }
 
     static func selfTest() {
+        selfTestRan()
         typealias P = ClipboardParse
         // Color detection.
         precondition(P.color("#ff8800") == "#FF8800")

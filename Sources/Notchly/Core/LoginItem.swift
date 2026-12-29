@@ -27,6 +27,7 @@ enum LoginItem {
     }
 
     static func selfTest() {
+        selfTestRan()
         final class Fake: LoginRegistrar {
             var registers = 0, unregisters = 0
             func register() throws { registers += 1 }

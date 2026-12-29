@@ -110,6 +110,7 @@ final class ApprovalStore {
 
     /// The generated hook script against a temporary socket, with hand-made PermissionRequest JSON.
     static func selfTest() async {
+        selfTestRan()
         let claudeInput = #"{"session_id":"s1","transcript_path":"/tmp/x/.claude/projects/p/s1.jsonl","cwd":"/tmp/proj","permission_mode":"default","hook_event_name":"PermissionRequest","tool_name":"Bash","tool_input":{"command":"rm -rf node_modules\nls","description":"Remove node_modules"},"permission_suggestions":[{"type":"addRules","rules":[{"toolName":"Bash","ruleContent":"rm -rf node_modules"}],"behavior":"allow","destination":"localSettings"}]}"#
         // Parser: full command kept, other fields shown, unknown agents and other events refused.
         func env(_ agent: String, _ payload: String) -> Data { Data(#"{"notchly":{"agent":"\#(agent)","event":"approve","wait":"90"},"payload":\#(payload)}"#.utf8) }

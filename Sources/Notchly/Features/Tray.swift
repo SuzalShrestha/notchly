@@ -114,6 +114,7 @@ enum TrayFeature {
     static func start() { TrayStore.shared.updateActivity() }
 
     static func selfTest() {
+        selfTestRan()
         // Bookmark round trip: a missing file is dropped, an existing one resolves.
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("notchly-tray-test.txt")
         try? "x".write(to: tmp, atomically: true, encoding: .utf8)

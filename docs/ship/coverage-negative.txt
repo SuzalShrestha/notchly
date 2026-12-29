@@ -1,0 +1,4 @@
+sandbox_extension_consume failed: 1 (Operation not permitted)
+Removed MediaFeature.selfTest() in Nook.swift for this test.
+selftest coverage: Notchly/Media.swift defines 1 selfTest() but 0 ran
+PASS: missing call failed coverage. Restoring Nook.swift.

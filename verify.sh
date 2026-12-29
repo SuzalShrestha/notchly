@@ -9,7 +9,9 @@ scripts/isolation-test.sh
 SDK=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk
 [[ -d $SDK ]] && export SDKROOT=$SDK
 swift build 2>&1 | grep -E "error|Build complete"
-.build/debug/Notchly --selftest
+.build/debug/Notchly --selftest | tee build/selftest.log
+# Every selfTest() defined in Sources must have run.
+scripts/selftest-coverage.sh build/selftest.log
 build/Notchly.app/Contents/MacOS/Notchly --snapshot build/snapshots | tail -1
 # Mascot storyboard: every mascot through each mood and act, frame by frame, encoded for review.
 build/Notchly.app/Contents/MacOS/Notchly --pet-reel build/snapshots/reel | tail -1

@@ -87,6 +87,7 @@ final class PocketStore {
     }
 
     static func selfTest() {
+        selfTestRan()
         var d = ShakeDetector()
         var t = 0.0, shook = false
         // Four quick left-right strokes of 60 pt: a shake.

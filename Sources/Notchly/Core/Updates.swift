@@ -32,6 +32,7 @@ enum AppInfo {
     }
 
     static func selfTest() {
+        selfTestRan()
         precondition(isReleasePage(URL(string: "https://github.com/SuzalShrestha/notchly/releases/tag/v1.2.0")))
         precondition(!isReleasePage(URL(string: "https://github.com.evil.io/SuzalShrestha/notchly/")) && !isReleasePage(URL(string: "http://github.com/SuzalShrestha/notchly/x")))
         precondition(!isReleasePage(URL(string: "https://github.com/SuzalShrestha/notchly-fake/x")) && !isReleasePage(URL(string: "file:///tmp/x")) && !isReleasePage(nil))

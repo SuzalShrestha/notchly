@@ -104,6 +104,7 @@ final class PulseSampler {
     }
 
     nonisolated static func selfTest() {
+        selfTestRan()
         precondition(MainActor.assumeIsolated { PulseWidget.rate(0) } == "0 KB/s")
         assert(usage(prev: (100, 1000), cur: (150, 1100)) == 0.5)
         assert(usage(prev: (5, 10), cur: (5, 10)) == 0)
